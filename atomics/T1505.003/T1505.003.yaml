@@ -37,3 +37,54 @@ atomic_tests:
       del #{web_shell_path}\tests.jsp /q >nul 2>&1
       del #{web_shell_path}\cmd.aspx /q >nul 2>&1
     name: command_prompt
+- name: CGI web shell executed by lighttpd
+  description: |
+    Starts a lighttpd web server running as www-data with a CGI web shell and requests it, so the web server process executes 'whoami'.
+
+    Upon successful execution: curl prints `www-data`, the user that the web server ran `whoami` as.
+
+    References:
+    - https://attack.mitre.org/techniques/T1505/003/
+    - https://redmine.lighttpd.net/projects/lighttpd/wiki/Mod_cgi
+  supported_platforms:
+  - linux
+  input_arguments:
+    port:
+      description: Port of the test web server
+      type: integer
+      default: 8089
+  dependency_executor_name: sh
+  dependencies:
+  - description: lighttpd must be installed
+    prereq_command: |
+      if [ -x "$(command -v lighttpd)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q lighttpd) || (which dnf && dnf install -y lighttpd) || (which yum && yum install -y lighttpd)
+  - description: curl must be installed
+    prereq_command: |
+      if [ -x "$(command -v curl)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q curl) || (which dnf && dnf install -y curl) || (which yum && yum install -y curl)
+  executor:
+    command: |
+      mkdir -p /tmp/T1505.003_www/cgi-bin
+      printf '#!/bin/sh\necho "Content-Type: text/plain"\necho\nexec /usr/bin/whoami\n' > /tmp/T1505.003_www/cgi-bin/shell.cgi
+      chmod -R 755 /tmp/T1505.003_www
+      cat > /tmp/T1505.003_lighttpd.conf <<EOF
+      server.document-root = "/tmp/T1505.003_www"
+      server.bind = "127.0.0.1"
+      server.port = #{port}
+      server.username = "www-data"
+      server.groupname = "www-data"
+      server.pid-file = "/tmp/T1505.003_lighttpd.pid"
+      server.modules = ("mod_cgi")
+      cgi.assign = (".cgi" => "")
+      EOF
+      lighttpd -f /tmp/T1505.003_lighttpd.conf
+      sleep 2
+      curl -s http://127.0.0.1:#{port}/cgi-bin/shell.cgi
+    cleanup_command: |
+      kill $(cat /tmp/T1505.003_lighttpd.pid) 2>/dev/null
+      rm -rf /tmp/T1505.003_www /tmp/T1505.003_lighttpd.conf /tmp/T1505.003_lighttpd.pid
+    name: sh
+    elevation_required: true
