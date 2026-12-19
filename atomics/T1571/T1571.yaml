@@ -50,3 +50,34 @@ atomic_tests:
       echo quit | telnet #{domain} #{port}
       exit 0
     name: sh
+- name: Connection to a typical malware callback port
+  description: |
+    Opens a TCP connection to port 4444 on a public IP address (TEST-NET-1 documentation range by default, so nothing is reached).
+
+    Upon successful execution: nc reports that the connection timed out (the default destination is a documentation address).
+
+    References:
+    - https://attack.mitre.org/techniques/T1571/
+  supported_platforms:
+  - linux
+  input_arguments:
+    host:
+      description: Destination IP address
+      type: string
+      default: 192.0.2.10
+    port:
+      description: Destination port
+      type: integer
+      default: 4444
+  dependency_executor_name: sh
+  dependencies:
+  - description: nc must be installed
+    prereq_command: |
+      if [ -x "$(command -v nc)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q netcat-openbsd) || (which dnf && dnf install -y netcat-openbsd) || (which yum && yum install -y netcat-openbsd)
+  executor:
+    command: |
+      nc -z -w 3 #{host} #{port} || true
+    name: sh
+    elevation_required: false
