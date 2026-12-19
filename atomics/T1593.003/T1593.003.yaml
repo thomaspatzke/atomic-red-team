@@ -1,0 +1,28 @@
+attack_technique: T1593.003
+display_name: "Search Open Websites/Domains: Code Repositories"
+atomic_tests:
+- name: Clone an exploit repository with git
+  description: |
+    Clones a git repository whose name looks like a public exploit (CVE proof of concept). A local repository is used, so no network access is needed.
+
+    Upon successful execution: git reports that it cloned an empty repository.
+
+    References:
+    - https://attack.mitre.org/techniques/T1593/003/
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: git must be installed
+    prereq_command: |
+      if [ -x "$(command -v git)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q git) || (which dnf && dnf install -y git) || (which yum && yum install -y git)
+  executor:
+    command: |
+      git init -q /tmp/CVE-2021-4034-poc
+      git clone /tmp/CVE-2021-4034-poc /tmp/T1593.003_clone
+    cleanup_command: |
+      rm -rf /tmp/CVE-2021-4034-poc /tmp/T1593.003_clone
+    name: sh
+    elevation_required: false
