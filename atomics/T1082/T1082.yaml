@@ -616,3 +616,49 @@ atomic_tests:
     command: |
       wmic csproduct get UUID
     name: powershell
+- name: Container detection via .dockerenv
+  description: |
+    Checks for the /.dockerenv file to find out whether the process runs inside a Docker container.
+
+    Upon successful execution: The .dockerenv file (or a message that it is missing) and the cgroups of PID 1 are printed.
+
+    References:
+    - https://attack.mitre.org/techniques/T1082/
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      ls -la /.dockerenv || echo 'no /.dockerenv'
+      cat /proc/1/cgroup
+    name: sh
+    elevation_required: false
+- name: Container detection via root inode number
+  description: |
+    Lists the inode number of the root directory. Inside many containers the root inode differs from the usual value 2.
+
+    Upon successful execution: The inode number of / is printed.
+
+    References:
+    - https://attack.mitre.org/techniques/T1082/
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      ls -di /
+    name: sh
+    elevation_required: false
+- name: CPU architecture discovery with grep
+  description: |
+    Checks the CPU architecture with uname and grep, as malware droppers do to pick the right payload.
+
+    Upon successful execution: 'x86_64 payload' is printed on x86_64 systems.
+
+    References:
+    - https://attack.mitre.org/techniques/T1082/
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      if uname -m | grep -q x86_64; then echo 'x86_64 payload'; fi
+    name: sh
+    elevation_required: false
