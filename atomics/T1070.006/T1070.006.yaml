@@ -283,3 +283,27 @@ atomic_tests:
       }
     name: powershell
     elevation_required: true
+- name: Timestomp a systemd service file with touch
+  description: |
+    Creates a systemd service file and sets an old timestamp on it with touch -t, to hide a persistence service.
+
+    Upon successful execution: ls shows the service file with a modification date in 2019.
+
+    References:
+    - https://attack.mitre.org/techniques/T1070/006/
+  supported_platforms:
+  - linux
+  input_arguments:
+    service:
+      description: Name of the service file
+      type: string
+      default: atomic-timestomp
+  executor:
+    command: |
+      touch /etc/systemd/system/#{service}.service
+      touch -t 201901010000 /etc/systemd/system/#{service}.service
+      ls -l /etc/systemd/system/#{service}.service
+    cleanup_command: |
+      rm -f /etc/systemd/system/#{service}.service
+    name: sh
+    elevation_required: true
