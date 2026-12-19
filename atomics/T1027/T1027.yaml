@@ -264,3 +264,31 @@ atomic_tests:
       taskkill /f /im CalculatorApp.exe >nul 2>nul
     name: powershell
 
+- name: File name with embedded base64 command
+  auto_generated_guid: 219d01a4-da90-5fc8-b9c8-7298b858a22c
+  description: |
+    Creates a file whose name is a brace-expansion command that decodes and runs base64, a trick used to smuggle commands through file names (e.g. in archive or upload exploits).
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      touch '/tmp/{echo,aWQ=}|{base64,-d}|sh'
+      ls /tmp | grep base64
+    cleanup_command: |
+      rm -f '/tmp/{echo,aWQ=}|{base64,-d}|sh'
+    name: sh
+    elevation_required: false
+- name: File with a very long file name
+  auto_generated_guid: bb6813c7-eed7-56e5-8ea7-6798a69272ca
+  description: |
+    Creates a file with a file name of 120 characters, as used to hide payloads or to break tools that truncate names.
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      touch /tmp/$(printf 'a%.0s' $(seq 1 120))
+      ls /tmp | grep -c aaaaaaaaaa
+    cleanup_command: |
+      rm -f /tmp/$(printf 'a%.0s' $(seq 1 120))
+    name: sh
+    elevation_required: false

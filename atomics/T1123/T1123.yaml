@@ -67,3 +67,23 @@ atomic_tests:
         rm #{audiofile}
       fi
     name: sh
+- name: Audio capture with arecord
+  auto_generated_guid: 41dc9efe-24d7-5d47-a515-8545e03d796d
+  description: |
+    Records audio from the default capture device with arecord. On systems without a sound card the recording fails, the attempt is still logged.
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: arecord must be installed
+    prereq_command: |
+      if [ -x "$(command -v arecord)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q alsa-utils) || (which dnf && dnf install -y alsa-utils) || (which yum && yum install -y alsa-utils)
+  executor:
+    command: |
+      arecord -vv -fdat /tmp/atomic_audio.wav -d 2 || true
+    cleanup_command: |
+      rm -f /tmp/atomic_audio.wav
+    name: sh
+    elevation_required: false

@@ -36,3 +36,21 @@ atomic_tests:
       1..#{cpu_threads} | ForEach-Object { Start-Job { param($t) while((Get-Date) -lt $t) { $i=0; while($i -lt 200000){$i++} } } -ArgumentList $end }
       Get-Job | Wait-Job | Remove-Job
     name: powershell
+- name: XMRig miner dry run
+  auto_generated_guid: dda05651-401e-5c6f-96c0-f6eec79427a6
+  description: |
+    Starts the XMRig cryptocurrency miner with typical miner options in dry-run mode, so it parses its configuration and exits without mining.
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: xmrig must be installed
+    prereq_command: |
+      if [ -x "$(command -v xmrig)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q xmrig) || (which dnf && dnf install -y xmrig) || (which yum && yum install -y xmrig)
+  executor:
+    command: |
+      xmrig --dry-run --cpu-priority=0 --donate-level=0 -o pool.example.invalid:3333 -u atomic || true
+    name: sh
+    elevation_required: false

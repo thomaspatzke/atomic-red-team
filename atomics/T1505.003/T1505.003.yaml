@@ -37,3 +37,49 @@ atomic_tests:
       del #{web_shell_path}\tests.jsp /q >nul 2>&1
       del #{web_shell_path}\cmd.aspx /q >nul 2>&1
     name: command_prompt
+- name: CGI web shell executed by lighttpd
+  auto_generated_guid: f525ca8e-8939-579e-8328-a8cba0c8c2cd
+  description: |
+    Starts a lighttpd web server running as www-data with a CGI web shell and requests it, so the web server process executes 'whoami'.
+  supported_platforms:
+  - linux
+  input_arguments:
+    port:
+      description: Port of the test web server
+      type: integer
+      default: 8089
+  dependency_executor_name: sh
+  dependencies:
+  - description: lighttpd must be installed
+    prereq_command: |
+      if [ -x "$(command -v lighttpd)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q lighttpd) || (which dnf && dnf install -y lighttpd) || (which yum && yum install -y lighttpd)
+  - description: curl must be installed
+    prereq_command: |
+      if [ -x "$(command -v curl)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q curl) || (which dnf && dnf install -y curl) || (which yum && yum install -y curl)
+  executor:
+    command: |
+      mkdir -p /tmp/atomic_www/cgi-bin
+      printf '#!/bin/sh\necho "Content-Type: text/plain"\necho\nexec /usr/bin/whoami\n' > /tmp/atomic_www/cgi-bin/shell.cgi
+      chmod -R 755 /tmp/atomic_www
+      cat > /tmp/atomic_lighttpd.conf <<EOF
+      server.document-root = "/tmp/atomic_www"
+      server.bind = "127.0.0.1"
+      server.port = #{port}
+      server.username = "www-data"
+      server.groupname = "www-data"
+      server.pid-file = "/tmp/atomic_lighttpd.pid"
+      server.modules = ("mod_cgi")
+      cgi.assign = (".cgi" => "")
+      EOF
+      lighttpd -f /tmp/atomic_lighttpd.conf
+      sleep 2
+      curl -s http://127.0.0.1:#{port}/cgi-bin/shell.cgi
+    cleanup_command: |
+      kill $(cat /tmp/atomic_lighttpd.pid) 2>/dev/null
+      rm -rf /tmp/atomic_www /tmp/atomic_lighttpd.conf /tmp/atomic_lighttpd.pid
+    name: sh
+    elevation_required: true

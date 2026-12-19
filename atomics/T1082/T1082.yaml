@@ -616,3 +616,37 @@ atomic_tests:
     command: |
       wmic csproduct get UUID
     name: powershell
+- name: Container detection via .dockerenv
+  auto_generated_guid: 4a7e30b6-8efe-5611-b9c2-dfd6534dda1f
+  description: |
+    Checks for the /.dockerenv file to find out whether the process runs inside a Docker container.
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      ls -la /.dockerenv || echo 'no /.dockerenv'
+      cat /proc/1/cgroup
+    name: sh
+    elevation_required: false
+- name: Container detection via root inode number
+  auto_generated_guid: f2623d50-2325-520a-81cf-b7ca206756e6
+  description: |
+    Lists the inode number of the root directory. Inside many containers the root inode differs from the usual value 2.
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      ls -di /
+    name: sh
+    elevation_required: false
+- name: CPU architecture discovery with grep
+  auto_generated_guid: ef64211d-dc1f-513e-9ce9-f8bc04267786
+  description: |
+    Checks the CPU architecture with uname and grep, as malware droppers do to pick the right payload.
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      if uname -m | grep -q x86_64; then echo 'x86_64 payload'; fi
+    name: sh
+    elevation_required: false

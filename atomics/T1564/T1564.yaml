@@ -125,3 +125,16 @@ atomic_tests:
       cmd /c "#{nircmd_location}" #{cleanup_command_to_execute} -erroraction silentlycontinue | out-null
     name: powershell
     elevation_required: false
+- name: Hide processes of other users with mount hidepid
+  auto_generated_guid: d6adcf4a-486a-5b35-8abc-5d009822513f
+  description: |
+    Remounts /proc with hidepid=2 so that users can no longer see processes of other users, which hides malicious processes from unprivileged users and some tools.
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      mount -o remount,rw,hidepid=2 /proc
+    cleanup_command: |
+      mount -o remount,rw,hidepid=0 /proc
+    name: sh
+    elevation_required: true

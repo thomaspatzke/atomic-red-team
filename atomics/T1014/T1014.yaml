@@ -167,3 +167,21 @@ atomic_tests:
       sudo depmod -a
     name: sh
     elevation_required: true
+- name: Enable a kprobe through tracefs
+  auto_generated_guid: e881d740-00f7-5d2c-9b75-5bce98178669
+  description: |
+    Registers a kprobe on a kernel function and enables it through tracefs, as eBPF/kprobe based rootkits do to hook kernel functions.
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      [ -d /sys/kernel/debug/tracing ] || mount -t debugfs nodev /sys/kernel/debug
+      echo 'p:myprobe do_sys_openat2' >> /sys/kernel/debug/tracing/kprobe_events
+      echo 1 > /sys/kernel/debug/tracing/events/kprobes/myprobe/enable
+      cat /sys/kernel/debug/tracing/events/kprobes/myprobe/enable
+    cleanup_command: |
+      T=/sys/kernel/debug/tracing
+      echo 0 > $T/events/kprobes/myprobe/enable 2>/dev/null
+      echo '-:myprobe' >> $T/kprobe_events 2>/dev/null || true
+    name: sh
+    elevation_required: true

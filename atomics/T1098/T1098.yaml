@@ -1012,3 +1012,23 @@ atomic_tests:
       cd "$PathToAtomicsFolder/T1098/src/T1098-17/"
       terraform init
       terraform apply -auto-approve
+- name: Add a user to the root group with usermod
+  auto_generated_guid: 8808ea07-9ed0-57b8-af95-6331d3b3325e
+  description: |
+    Creates a local user and adds it to the root group with usermod -aG.
+  supported_platforms:
+  - linux
+  input_arguments:
+    username:
+      description: User to create
+      type: string
+      default: atomic_usermod
+  executor:
+    command: |
+      useradd -M -s /usr/sbin/nologin #{username}
+      usermod -aG root #{username}
+      id #{username}
+    cleanup_command: |
+      userdel #{username} 2>/dev/null || true
+    name: sh
+    elevation_required: true

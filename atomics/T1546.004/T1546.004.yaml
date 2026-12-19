@@ -127,3 +127,16 @@ atomic_tests:
       su -l art -c "echo 'echo \"Atomic Red Team was here... T1546.004\" >> /home/art/art.txt' >> /home/art/.bash_logout; exit"
     cleanup_command: |
       userdel -fr art
+- name: Create a script in /etc/profile.d
+  auto_generated_guid: d5192c1d-d1b8-5537-9467-4fd467b1605d
+  description: |
+    Creates a shell script in /etc/profile.d, which is executed for every user at login.
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      echo 'echo "Atomic Red Team was here" > /dev/null' > /etc/profile.d/atomic_red_team.sh
+    cleanup_command: |
+      rm -f /etc/profile.d/atomic_red_team.sh
+    name: sh
+    elevation_required: true

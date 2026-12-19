@@ -127,3 +127,69 @@ atomic_tests:
       sudo sh -c "echo Defaults "'!'"tty_tickets >> /usr/local/etc/sudoers"
       sudo visudo -c -f /usr/local/etc/sudoers
      
+- name: Add a NOPASSWD rule to /etc/sudoers.d
+  auto_generated_guid: 5206ba7b-1aa7-5d93-9b23-324291533743
+  description: |
+    Creates a file in /etc/sudoers.d that grants passwordless sudo, a common persistence and privilege escalation step.
+  supported_platforms:
+  - linux
+  input_arguments:
+    username:
+      description: User that gets sudo rights
+      type: string
+      default: nobody
+    file_name:
+      description: File name in /etc/sudoers.d
+      type: string
+      default: atomic_red_team
+  executor:
+    command: |
+      echo '#{username} ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/#{file_name}
+      chmod 440 /etc/sudoers.d/#{file_name}
+      visudo -c -f /etc/sudoers.d/#{file_name}
+    cleanup_command: |
+      rm -f /etc/sudoers.d/#{file_name}
+    name: sh
+    elevation_required: true
+- name: Sudo chroot option
+  auto_generated_guid: d5918497-515e-5f9f-909c-9a333d8e2e39
+  description: |
+    Runs a command with the chroot option of sudo (-R), which was abused for local privilege escalation (CVE-2025-32463). The command may be refused by the sudo policy; the attempt is what is detected.
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: sudo must be installed
+    prereq_command: |
+      if [ -x "$(command -v sudo)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q sudo) || (which dnf && dnf install -y sudo) || (which yum && yum install -y sudo)
+  executor:
+    command: |
+      sudo -R / id || true
+    name: sh
+    elevation_required: false
+- name: Configure and use doas
+  auto_generated_guid: 66967571-259c-5be1-bec3-864a43be316c
+  description: |
+    Writes a doas.conf that permits root without password and runs a command with doas, an alternative to sudo that attackers use for privilege escalation and persistence.
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: doas must be installed
+    prereq_command: |
+      if [ -x "$(command -v doas)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q opendoas) || (which dnf && dnf install -y opendoas) || (which yum && yum install -y opendoas)
+  executor:
+    command: |
+      [ -f /etc/doas.conf ] && cp /etc/doas.conf /tmp/atomic_doas.conf.bak
+      echo 'permit nopass root as root' > /etc/doas.conf
+      chmod 400 /etc/doas.conf
+      doas -n id
+    cleanup_command: |
+      rm -f /etc/doas.conf
+      [ -f /tmp/atomic_doas.conf.bak ] && mv /tmp/atomic_doas.conf.bak /etc/doas.conf || true
+    name: sh
+    elevation_required: true

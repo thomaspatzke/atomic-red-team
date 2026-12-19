@@ -1,0 +1,97 @@
+attack_technique: T1027.003
+display_name: 'Obfuscated Files or Information: Steganography'
+atomic_tests:
+- name: Hide a file in an image with steghide
+  auto_generated_guid: cb3280d6-5e5e-548e-9aff-bd83f747fc2f
+  description: |
+    Embeds a secret file into a JPEG image with steghide.
+  supported_platforms:
+  - linux
+  input_arguments:
+    cover_image:
+      description: JPEG cover image
+      type: path
+      default: PathToAtomicsFolder/T1027.003/bin/T1027.003_cover.jpg
+  dependency_executor_name: sh
+  dependencies:
+  - description: steghide must be installed
+    prereq_command: |
+      if [ -x "$(command -v steghide)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q steghide) || (which dnf && dnf install -y steghide) || (which yum && yum install -y steghide)
+  executor:
+    command: |
+      echo 'atomic secret' > /tmp/atomic_secret.txt
+      cp #{cover_image} /tmp/atomic_cover.jpg
+      steghide embed -cf /tmp/atomic_cover.jpg -ef /tmp/atomic_secret.txt -p atomic -f -q
+    cleanup_command: |
+      rm -f /tmp/atomic_secret.txt /tmp/atomic_cover.jpg
+    name: sh
+    elevation_required: false
+- name: Extract a hidden file from an image with steghide
+  auto_generated_guid: bd0307f0-2ac2-5af0-bb72-4e5199a42737
+  description: |
+    Embeds a secret file into a JPEG image and extracts it again with steghide extract.
+  supported_platforms:
+  - linux
+  input_arguments:
+    cover_image:
+      description: JPEG cover image
+      type: path
+      default: PathToAtomicsFolder/T1027.003/bin/T1027.003_cover.jpg
+  dependency_executor_name: sh
+  dependencies:
+  - description: steghide must be installed
+    prereq_command: |
+      if [ -x "$(command -v steghide)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q steghide) || (which dnf && dnf install -y steghide) || (which yum && yum install -y steghide)
+  executor:
+    command: |
+      echo 'atomic secret' > /tmp/atomic_secret.txt
+      cp #{cover_image} /tmp/atomic_stego.jpg
+      steghide embed -cf /tmp/atomic_stego.jpg -ef /tmp/atomic_secret.txt -p atomic -f -q
+      rm -f /tmp/atomic_secret.txt
+      cd /tmp && steghide extract -sf /tmp/atomic_stego.jpg -p atomic -f -q
+      cat /tmp/atomic_secret.txt
+    cleanup_command: |
+      rm -f /tmp/atomic_secret.txt /tmp/atomic_stego.jpg
+    name: sh
+    elevation_required: false
+- name: Append a ZIP archive to an image and unzip it
+  auto_generated_guid: e370db72-c694-5d8b-a6a1-7fb2d5a69479
+  description: |
+    Hides a ZIP archive in a JPEG image by concatenating both files with cat, then extracts the archive from the image with unzip.
+  supported_platforms:
+  - linux
+  input_arguments:
+    cover_image:
+      description: JPEG cover image
+      type: path
+      default: PathToAtomicsFolder/T1027.003/bin/T1027.003_cover.jpg
+  dependency_executor_name: sh
+  dependencies:
+  - description: zip must be installed
+    prereq_command: |
+      if [ -x "$(command -v zip)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q zip) || (which dnf && dnf install -y zip) || (which yum && yum install -y zip)
+  - description: unzip must be installed
+    prereq_command: |
+      if [ -x "$(command -v unzip)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q unzip) || (which dnf && dnf install -y unzip) || (which yum && yum install -y unzip)
+  executor:
+    command: |
+      cd /tmp
+      echo 'atomic secret' > atomic_secret.txt
+      zip -q atomic_secret.zip atomic_secret.txt
+      rm atomic_secret.txt
+      cp #{cover_image} /tmp/atomic_cover.jpg
+      cat atomic_cover.jpg atomic_secret.zip > atomic_hidden.jpg
+      unzip -o atomic_hidden.jpg || true
+      cat atomic_secret.txt
+    cleanup_command: |
+      rm -f /tmp/atomic_secret.txt /tmp/atomic_secret.zip /tmp/atomic_cover.jpg /tmp/atomic_hidden.jpg
+    name: sh
+    elevation_required: false

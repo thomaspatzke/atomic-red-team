@@ -544,3 +544,53 @@ atomic_tests:
       echo "" | "#{plink_file}" -batch "#{vm_host}" -ssh -l #{vm_user} -pw "#{vm_pass}" "esxcli network firewall set --default-action false"
     name: command_prompt
     elevation_required: false
+- name: Flush UFW logging chains with iptables
+  auto_generated_guid: 0daba8ec-621d-5e8c-a22f-64c76163a2da
+  description: |
+    Flushes and deletes the UFW logging chains with iptables, which disables logging of blocked connections. The chains are created first if UFW is not installed.
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: iptables must be installed
+    prereq_command: |
+      if [ -x "$(command -v iptables)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q iptables) || (which dnf && dnf install -y iptables) || (which yum && yum install -y iptables)
+  executor:
+    command: |
+      iptables -N ufw-logging-deny 2>/dev/null || true
+      iptables -F ufw-logging-deny
+      iptables -Z ufw-logging-deny
+      iptables -X ufw-logging-deny 2>/dev/null || true
+    name: sh
+    elevation_required: true
+- name: Flush and delete an nftables table
+  auto_generated_guid: 63ad4a98-518d-5985-835a-b1f7ab9d5328
+  description: |
+    Creates an nftables table with a drop rule, then flushes and deletes it with nft, as attackers do to remove firewall rules.
+  supported_platforms:
+  - linux
+  input_arguments:
+    table:
+      description: nftables table to create and delete
+      type: string
+      default: atomic_red_team
+  dependency_executor_name: sh
+  dependencies:
+  - description: nft must be installed
+    prereq_command: |
+      if [ -x "$(command -v nft)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q nftables) || (which dnf && dnf install -y nftables) || (which yum && yum install -y nftables)
+  executor:
+    command: |
+      nft add table inet #{table}
+      nft add chain inet #{table} input '{ type filter hook input priority 0; }'
+      nft add rule inet #{table} input ip saddr 192.0.2.1 drop
+      nft flush table inet #{table}
+      nft delete table inet #{table}
+    cleanup_command: |
+      nft delete table inet #{table} 2>/dev/null || true
+    name: sh
+    elevation_required: true
