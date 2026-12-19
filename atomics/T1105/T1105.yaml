@@ -1302,3 +1302,33 @@ atomic_tests:
     elevation_required: false
     command: |
       kubectl run #{pod_name} --image=#{image_name} --restart=Never --rm -it -- curl -ksL #{remote_url}
+- name: Download a file to /tmp with wget
+  description: |
+    Downloads a file into /tmp with wget -O, as droppers do with second stage payloads.
+
+    Upon successful execution: The first line of the downloaded file is printed.
+
+    References:
+    - https://attack.mitre.org/techniques/T1105/
+  supported_platforms:
+  - linux
+  input_arguments:
+    url:
+      description: File to download
+      type: url
+      default: https://raw.githubusercontent.com/redcanaryco/atomic-red-team/master/LICENSE.txt
+  dependency_executor_name: sh
+  dependencies:
+  - description: wget must be installed
+    prereq_command: |
+      if [ -x "$(command -v wget)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q wget) || (which dnf && dnf install -y wget) || (which yum && yum install -y wget)
+  executor:
+    command: |
+      wget -q -O /tmp/T1105_download.txt #{url}
+      head -1 /tmp/T1105_download.txt
+    cleanup_command: |
+      rm -f /tmp/T1105_download.txt
+    name: sh
+    elevation_required: false
