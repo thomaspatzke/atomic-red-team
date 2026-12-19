@@ -67,3 +67,27 @@ atomic_tests:
         rm #{audiofile}
       fi
     name: sh
+- name: Audio capture with arecord
+  description: |
+    Records audio from the default capture device with arecord. On systems without a sound card the recording fails, the attempt is still logged.
+
+    Upon successful execution: arecord records 2 seconds of audio, or fails if there is no capture device.
+
+    References:
+    - https://man7.org/linux/man-pages/man1/arecord.1.html
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: arecord must be installed
+    prereq_command: |
+      if [ -x "$(command -v arecord)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q alsa-utils) || (which dnf && dnf install -y alsa-utils) || (which yum && yum install -y alsa-utils)
+  executor:
+    command: |
+      arecord -vv -fdat /tmp/T1123_audio.wav -d 2 || true
+    cleanup_command: |
+      rm -f /tmp/T1123_audio.wav
+    name: sh
+    elevation_required: false
