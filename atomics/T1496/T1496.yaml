@@ -37,9 +37,13 @@ atomic_tests:
       Get-Job | Wait-Job | Remove-Job
     name: powershell
 - name: XMRig miner dry run
-  auto_generated_guid: dda05651-401e-5c6f-96c0-f6eec79427a6
   description: |
     Starts the XMRig cryptocurrency miner with typical miner options in dry-run mode, so it parses its configuration and exits without mining.
+
+    Upon successful execution: XMRig prints its configuration summary and exits without mining.
+
+    References:
+    - https://xmrig.com/docs/miner/command-line-options
   supported_platforms:
   - linux
   dependency_executor_name: sh

@@ -168,9 +168,13 @@ atomic_tests:
     name: sh
     elevation_required: true
 - name: Enable a kprobe through tracefs
-  auto_generated_guid: e881d740-00f7-5d2c-9b75-5bce98178669
   description: |
     Registers a kprobe on a kernel function and enables it through tracefs, as eBPF/kprobe based rootkits do to hook kernel functions.
+
+    Upon successful execution: '1' is printed when the kprobe is enabled. Fails on kernels without CONFIG_KPROBE_EVENTS.
+
+    References:
+    - https://docs.kernel.org/trace/kprobetrace.html
   supported_platforms:
   - linux
   executor:

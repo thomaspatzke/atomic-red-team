@@ -87,9 +87,13 @@ atomic_tests:
       sc.exe delete vboxdrv.sys
       Remove-Item -Recurse "#{driver_path}" -ErrorAction Ignore
 - name: Create an AF_ALG socket (kernel crypto API)
-  auto_generated_guid: f47d2558-5491-5198-bba5-366b245a98e3
   description: |
     Opens an AF_ALG socket to the kernel crypto API, the first step of kernel crypto API exploits such as CVE-2026-31431 (copy-fail). The socket is closed right away.
+
+    Upon successful execution: 'AF_ALG socket created' is printed. Fails on kernels without AF_ALG support.
+
+    References:
+    - https://docs.kernel.org/crypto/userspace-if.html
   supported_platforms:
   - linux
   executor:

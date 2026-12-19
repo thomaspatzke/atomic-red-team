@@ -98,9 +98,13 @@ atomic_tests:
     cleanup_command: |
       rm /var/spool/cron/crontabs/#{cron_script_name} -f
 - name: Remove the crontab of a user
-  auto_generated_guid: bb644321-e6e2-5b5a-b38f-1fb671b94c46
   description: |
     Removes the crontab of the current user with crontab -r, which attackers do to remove competing miners or their own traces. The existing crontab is backed up and restored.
+
+    Upon successful execution: No output; the crontab of the user is removed (and restored by the cleanup).
+
+    References:
+    - https://man7.org/linux/man-pages/man1/crontab.1.html
   supported_platforms:
   - linux
   dependency_executor_name: sh
@@ -112,10 +116,10 @@ atomic_tests:
       (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q cron) || (which dnf && dnf install -y cron) || (which yum && yum install -y cron)
   executor:
     command: |
-      crontab -l > /tmp/atomic_crontab.bak 2>/dev/null || true
+      crontab -l > /tmp/T1053.003_crontab.bak 2>/dev/null || true
       echo '* * * * * true' | crontab -
       crontab -r
     cleanup_command: |
-      [ -s /tmp/atomic_crontab.bak ] && crontab /tmp/atomic_crontab.bak; rm -f /tmp/atomic_crontab.bak
+      [ -s /tmp/T1053.003_crontab.bak ] && crontab /tmp/T1053.003_crontab.bak; rm -f /tmp/T1053.003_crontab.bak
     name: sh
     elevation_required: false

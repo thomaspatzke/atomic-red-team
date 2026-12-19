@@ -38,9 +38,14 @@ atomic_tests:
       del #{web_shell_path}\cmd.aspx /q >nul 2>&1
     name: command_prompt
 - name: CGI web shell executed by lighttpd
-  auto_generated_guid: f525ca8e-8939-579e-8328-a8cba0c8c2cd
   description: |
     Starts a lighttpd web server running as www-data with a CGI web shell and requests it, so the web server process executes 'whoami'.
+
+    Upon successful execution: curl prints `www-data`, the user that the web server ran `whoami` as.
+
+    References:
+    - https://attack.mitre.org/techniques/T1505/003/
+    - https://redmine.lighttpd.net/projects/lighttpd/wiki/Mod_cgi
   supported_platforms:
   - linux
   input_arguments:
@@ -62,24 +67,24 @@ atomic_tests:
       (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q curl) || (which dnf && dnf install -y curl) || (which yum && yum install -y curl)
   executor:
     command: |
-      mkdir -p /tmp/atomic_www/cgi-bin
-      printf '#!/bin/sh\necho "Content-Type: text/plain"\necho\nexec /usr/bin/whoami\n' > /tmp/atomic_www/cgi-bin/shell.cgi
-      chmod -R 755 /tmp/atomic_www
-      cat > /tmp/atomic_lighttpd.conf <<EOF
-      server.document-root = "/tmp/atomic_www"
+      mkdir -p /tmp/T1505.003_www/cgi-bin
+      printf '#!/bin/sh\necho "Content-Type: text/plain"\necho\nexec /usr/bin/whoami\n' > /tmp/T1505.003_www/cgi-bin/shell.cgi
+      chmod -R 755 /tmp/T1505.003_www
+      cat > /tmp/T1505.003_lighttpd.conf <<EOF
+      server.document-root = "/tmp/T1505.003_www"
       server.bind = "127.0.0.1"
       server.port = #{port}
       server.username = "www-data"
       server.groupname = "www-data"
-      server.pid-file = "/tmp/atomic_lighttpd.pid"
+      server.pid-file = "/tmp/T1505.003_lighttpd.pid"
       server.modules = ("mod_cgi")
       cgi.assign = (".cgi" => "")
       EOF
-      lighttpd -f /tmp/atomic_lighttpd.conf
+      lighttpd -f /tmp/T1505.003_lighttpd.conf
       sleep 2
       curl -s http://127.0.0.1:#{port}/cgi-bin/shell.cgi
     cleanup_command: |
-      kill $(cat /tmp/atomic_lighttpd.pid) 2>/dev/null
-      rm -rf /tmp/atomic_www /tmp/atomic_lighttpd.conf /tmp/atomic_lighttpd.pid
+      kill $(cat /tmp/T1505.003_lighttpd.pid) 2>/dev/null
+      rm -rf /tmp/T1505.003_www /tmp/T1505.003_lighttpd.conf /tmp/T1505.003_lighttpd.pid
     name: sh
     elevation_required: true

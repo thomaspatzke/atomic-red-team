@@ -265,9 +265,13 @@ atomic_tests:
     name: powershell
 
 - name: File name with embedded base64 command
-  auto_generated_guid: 219d01a4-da90-5fc8-b9c8-7298b858a22c
   description: |
     Creates a file whose name is a brace-expansion command that decodes and runs base64, a trick used to smuggle commands through file names (e.g. in archive or upload exploits).
+
+    Upon successful execution: The file name with the embedded command is listed.
+
+    References:
+    - https://attack.mitre.org/techniques/T1027/
   supported_platforms:
   - linux
   executor:
@@ -279,9 +283,13 @@ atomic_tests:
     name: sh
     elevation_required: false
 - name: File with a very long file name
-  auto_generated_guid: bb6813c7-eed7-56e5-8ea7-6798a69272ca
   description: |
     Creates a file with a file name of 120 characters, as used to hide payloads or to break tools that truncate names.
+
+    Upon successful execution: The number of matching files (1) is printed.
+
+    References:
+    - https://attack.mitre.org/techniques/T1027/
   supported_platforms:
   - linux
   executor:

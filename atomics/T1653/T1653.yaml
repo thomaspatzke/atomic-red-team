@@ -107,15 +107,19 @@ atomic_tests:
         Remove-ItemProperty -Path $regPath -Name HiberbootEnabled -ErrorAction SilentlyContinue
       }
 - name: Mask suspend and hibernate targets with systemctl
-  auto_generated_guid: d8bf09b6-6661-5214-bf1f-563dbbe81e86
   description: |
     Masks the systemd sleep targets so that the system can no longer be suspended or hibernated, as done by malware to keep infected hosts running.
+
+    Upon successful execution: systemctl reports symlinks from the targets to /dev/null.
+
+    References:
+    - https://www.freedesktop.org/software/systemd/man/latest/systemctl.html
   supported_platforms:
   - linux
   executor:
     command: |
       systemctl mask suspend.target hibernate.target hybrid-sleep.target
     cleanup_command: |
-      systemctl unmask suspend.target hibernate.target hybrid-sleep.target
+      systemctl unmask suspend.target hibernate.target hybrid-sleep.target 2>/dev/null || true
     name: sh
     elevation_required: true

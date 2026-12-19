@@ -1303,9 +1303,13 @@ atomic_tests:
     command: |
       kubectl run #{pod_name} --image=#{image_name} --restart=Never --rm -it -- curl -ksL #{remote_url}
 - name: Download a file to /tmp with wget
-  auto_generated_guid: dd98f992-ae27-56b9-a787-3a653946633c
   description: |
     Downloads a file into /tmp with wget -O, as droppers do with second stage payloads.
+
+    Upon successful execution: The first line of the downloaded file is printed.
+
+    References:
+    - https://attack.mitre.org/techniques/T1105/
   supported_platforms:
   - linux
   input_arguments:
@@ -1322,9 +1326,9 @@ atomic_tests:
       (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q wget) || (which dnf && dnf install -y wget) || (which yum && yum install -y wget)
   executor:
     command: |
-      wget -q -O /tmp/atomic_download.txt #{url}
-      head -1 /tmp/atomic_download.txt
+      wget -q -O /tmp/T1105_download.txt #{url}
+      head -1 /tmp/T1105_download.txt
     cleanup_command: |
-      rm -f /tmp/atomic_download.txt
+      rm -f /tmp/T1105_download.txt
     name: sh
     elevation_required: false

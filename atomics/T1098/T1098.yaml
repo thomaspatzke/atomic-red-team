@@ -1013,9 +1013,13 @@ atomic_tests:
       terraform init
       terraform apply -auto-approve
 - name: Add a user to the root group with usermod
-  auto_generated_guid: 8808ea07-9ed0-57b8-af95-6331d3b3325e
   description: |
     Creates a local user and adds it to the root group with usermod -aG.
+
+    Upon successful execution: `id` shows the new user as a member of group root.
+
+    References:
+    - https://man7.org/linux/man-pages/man8/usermod.8.html
   supported_platforms:
   - linux
   input_arguments:

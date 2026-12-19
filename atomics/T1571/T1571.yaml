@@ -51,9 +51,13 @@ atomic_tests:
       exit 0
     name: sh
 - name: Connection to a typical malware callback port
-  auto_generated_guid: 30cb12ed-8839-5b6d-824c-7dd5303ee8de
   description: |
     Opens a TCP connection to port 4444 on a public IP address (TEST-NET-1 documentation range by default, so nothing is reached).
+
+    Upon successful execution: nc reports that the connection timed out (the default destination is a documentation address).
+
+    References:
+    - https://attack.mitre.org/techniques/T1571/
   supported_platforms:
   - linux
   input_arguments:

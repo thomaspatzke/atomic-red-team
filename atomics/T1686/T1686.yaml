@@ -545,9 +545,13 @@ atomic_tests:
     name: command_prompt
     elevation_required: false
 - name: Flush UFW logging chains with iptables
-  auto_generated_guid: 0daba8ec-621d-5e8c-a22f-64c76163a2da
   description: |
     Flushes and deletes the UFW logging chains with iptables, which disables logging of blocked connections. The chains are created first if UFW is not installed.
+
+    Upon successful execution: No output; the ufw-logging-deny chain is flushed and deleted.
+
+    References:
+    - https://man7.org/linux/man-pages/man8/iptables.8.html
   supported_platforms:
   - linux
   dependency_executor_name: sh
@@ -566,9 +570,13 @@ atomic_tests:
     name: sh
     elevation_required: true
 - name: Flush and delete an nftables table
-  auto_generated_guid: 63ad4a98-518d-5985-835a-b1f7ab9d5328
   description: |
     Creates an nftables table with a drop rule, then flushes and deletes it with nft, as attackers do to remove firewall rules.
+
+    Upon successful execution: No output; the test table is created, flushed and deleted.
+
+    References:
+    - https://man7.org/linux/man-pages/man8/nft.8.html
   supported_platforms:
   - linux
   input_arguments:

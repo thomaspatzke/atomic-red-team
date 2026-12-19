@@ -172,9 +172,13 @@ atomic_tests:
         exit
       name: sh
   - name: Python os.system shell spawn
-    auto_generated_guid: 1ae4de0e-0b82-5db1-bee9-fbad8f7dc31f
     description: |
       Spawns a shell from an inline Python command with os.system.
+
+      Upon successful execution: The output of `id`, run by a shell that Python started, is printed.
+
+      References:
+      - https://docs.python.org/3/library/os.html#os.system
     supported_platforms:
     - linux
     executor:
@@ -183,9 +187,14 @@ atomic_tests:
       name: sh
       elevation_required: false
   - name: Python reverse shell with pty.spawn
-    auto_generated_guid: 29d07cbf-dd6f-5104-ba60-0e9d3da44dad
     description: |
       Python one-liner reverse shell that redirects stdio to a socket and spawns a PTY shell. A local listener on 127.0.0.1 sends 'id' and 'exit'.
+
+      Upon successful execution: The local listener prints the output of `id` that it received from the reverse shell.
+
+      References:
+      - https://swisskyrepo.github.io/InternalAllTheThings/cheatsheets/shell-reverse-cheatsheet/
+      - https://docs.python.org/3/library/pty.html
     supported_platforms:
     - linux
     input_arguments:

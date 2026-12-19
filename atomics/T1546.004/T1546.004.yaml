@@ -128,15 +128,19 @@ atomic_tests:
     cleanup_command: |
       userdel -fr art
 - name: Create a script in /etc/profile.d
-  auto_generated_guid: d5192c1d-d1b8-5537-9467-4fd467b1605d
   description: |
     Creates a shell script in /etc/profile.d, which is executed for every user at login.
+
+    Upon successful execution: No output; the script exists in /etc/profile.d and runs at the next login shell.
+
+    References:
+    - https://attack.mitre.org/techniques/T1546/004/
   supported_platforms:
   - linux
   executor:
     command: |
-      echo 'echo "Atomic Red Team was here" > /dev/null' > /etc/profile.d/atomic_red_team.sh
+      echo 'echo "Atomic Red Team was here" > /dev/null' > /etc/profile.d/T1546.004.sh
     cleanup_command: |
-      rm -f /etc/profile.d/atomic_red_team.sh
+      rm -f /etc/profile.d/T1546.004.sh
     name: sh
     elevation_required: true

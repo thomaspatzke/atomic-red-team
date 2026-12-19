@@ -196,9 +196,13 @@ atomic_tests:
       find /usr/bin -perm -2000
     name: sh
 - name: Set CAP_SETGID on a binary with setcap
-  auto_generated_guid: 385f546b-f722-55cf-9ef4-c819166a6508
   description: |
     Copies the Python interpreter to /tmp and grants it the CAP_SETGID capability, which allows a later privilege escalation to any group.
+
+    Upon successful execution: getcap prints the copied binary with `cap_setgid=ep`.
+
+    References:
+    - https://man7.org/linux/man-pages/man7/capabilities.7.html
   supported_platforms:
   - linux
   dependency_executor_name: sh
@@ -210,10 +214,10 @@ atomic_tests:
       (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q libcap2-bin) || (which dnf && dnf install -y libcap2-bin) || (which yum && yum install -y libcap2-bin)
   executor:
     command: |
-      cp "$(readlink -f "$(command -v python3)")" /tmp/atomic_python3
-      setcap cap_setgid+ep /tmp/atomic_python3
-      getcap /tmp/atomic_python3
+      cp "$(readlink -f "$(command -v python3)")" /tmp/T1548.001_python3
+      setcap cap_setgid+ep /tmp/T1548.001_python3
+      getcap /tmp/T1548.001_python3
     cleanup_command: |
-      rm -f /tmp/atomic_python3
+      rm -f /tmp/T1548.001_python3
     name: sh
     elevation_required: true

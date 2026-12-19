@@ -1,17 +1,21 @@
 attack_technique: T1027.011
-display_name: 'Obfuscated Files or Information: Fileless Storage'
+display_name: "Obfuscated Files or Information: Fileless Storage"
 atomic_tests:
 - name: Execute a binary from /dev/shm
-  auto_generated_guid: 13fbd7d6-1cac-59ec-b4c7-a8d19a7f04aa
   description: |
     Copies a binary to the shared memory file system /dev/shm and executes it from there. Malware uses /dev/shm because it is writable and lives only in memory.
+
+    Upon successful execution: The text 'executed from /dev/shm' is printed.
+
+    References:
+    - https://attack.mitre.org/techniques/T1027/011/
   supported_platforms:
   - linux
   executor:
     command: |
-      cp /bin/echo /dev/shm/atomic_echo
-      /dev/shm/atomic_echo 'executed from /dev/shm'
+      cp /bin/echo /dev/shm/T1027.011_echo
+      /dev/shm/T1027.011_echo 'executed from /dev/shm'
     cleanup_command: |
-      rm -f /dev/shm/atomic_echo
+      rm -f /dev/shm/T1027.011_echo
     name: sh
     elevation_required: false

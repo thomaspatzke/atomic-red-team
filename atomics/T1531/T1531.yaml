@@ -211,9 +211,13 @@ atomic_tests:
     cleanup_command: N/A
     name: powershell
 - name: Delete a user with userdel
-  auto_generated_guid: 394e0dc6-ab39-596d-b4a1-9d743d9b0d0c
   description: |
     Creates and then deletes a local user with userdel, as done by ransomware and wipers to lock out administrators.
+
+    Upon successful execution: No output; the user no longer exists afterwards.
+
+    References:
+    - https://attack.mitre.org/techniques/T1531/
   supported_platforms:
   - linux
   input_arguments:
@@ -230,9 +234,13 @@ atomic_tests:
     name: sh
     elevation_required: true
 - name: Delete a group with groupdel
-  auto_generated_guid: cbb254cf-3b28-51c7-ba28-00cdbc71bee3
   description: |
     Creates and then deletes a local group with groupdel.
+
+    Upon successful execution: No output; the group no longer exists afterwards.
+
+    References:
+    - https://attack.mitre.org/techniques/T1531/
   supported_platforms:
   - linux
   input_arguments:
