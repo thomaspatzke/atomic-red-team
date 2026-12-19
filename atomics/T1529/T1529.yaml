@@ -289,3 +289,22 @@ atomic_tests:
       echo "b" > /proc/sysrq-trigger
     name: bash
     elevation_required: true
+- name: Enable the magic SysRq key via sysctl.conf
+  description: |
+    Adds kernel.sysrq=1 to /etc/sysctl.conf, which enables the magic SysRq key. Attackers use SysRq to crash or reboot a system instantly. The system is not rebooted.
+
+    Upon successful execution: The current value of kernel.sysrq is printed. The new value only applies after `sysctl -p` or a reboot, which the test does not do.
+
+    References:
+    - https://docs.kernel.org/admin-guide/sysrq.html
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      cp /etc/sysctl.conf /tmp/T1529_sysctl.conf.bak 2>/dev/null || touch /tmp/T1529_sysctl.conf.bak
+      echo 'kernel.sysrq = 1' >> /etc/sysctl.conf
+      cat /proc/sys/kernel/sysrq || true
+    cleanup_command: |
+      [ -f /tmp/T1529_sysctl.conf.bak ] && cp /tmp/T1529_sysctl.conf.bak /etc/sysctl.conf && rm -f /tmp/T1529_sysctl.conf.bak || true
+    name: sh
+    elevation_required: true
