@@ -29,3 +29,21 @@ atomic_tests:
       Format-Hex -InputObject $buffer
     name: powershell
     elevation_required: true
+- name: Create a block device node with the mknod syscall
+  description: |
+    Creates a block device node for the first disk with the mknod system call. Attackers create device nodes to read disks directly and bypass file permissions. Uses the x86_64 syscall number.
+
+    Upon successful execution: 'mknod returned 0' and the new block device node are printed.
+
+    References:
+    - https://man7.org/linux/man-pages/man2/mknod.2.html
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      python3 -c 'import ctypes,os; r=ctypes.CDLL(None,use_errno=True).syscall(133, b"/tmp/T1006_blockdev", 0o060600, os.makedev(8,0)); print("mknod returned", r)'
+      ls -l /tmp/T1006_blockdev
+    cleanup_command: |
+      rm -f /tmp/T1006_blockdev
+    name: sh
+    elevation_required: true
