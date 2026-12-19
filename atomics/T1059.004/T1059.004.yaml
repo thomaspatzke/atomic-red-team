@@ -297,3 +297,78 @@ atomic_tests:
     command: sudo emacs -Q -nw --eval '(term "/bin/sh &")'
     name: sh
     elevation_required: true
+- name: Discovery commands from an interactive bash
+  description: |
+    Pipes discovery commands into an interactive bash (bash -i), as seen when an attacker interacts with a reverse shell.
+
+    Upon successful execution: The output of `whoami` and `id` is printed by an interactive bash.
+
+    References:
+    - https://attack.mitre.org/techniques/T1059/004/
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      echo 'whoami; id' | bash -i
+    name: sh
+    elevation_required: false
+- name: Shell spawned by a binary located in /tmp
+  description: |
+    Copies a binary to /tmp and uses it to launch a shell. Malware dropped into /tmp often spawns shells this way.
+
+    Upon successful execution: The output of `id` and `uname -a` is printed by a shell whose parent process runs from /tmp.
+
+    References:
+    - https://attack.mitre.org/techniques/T1059/004/
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      cp /usr/bin/timeout /tmp/T1059.004_loader
+      /tmp/T1059.004_loader 10 /bin/sh -c 'id; uname -a'
+    cleanup_command: |
+      rm -f /tmp/T1059.004_loader
+    name: sh
+    elevation_required: false
+- name: Execute a script from /tmp with nohup
+  description: |
+    Runs a script dropped in /tmp in the background with nohup, so that it survives the end of the session.
+
+    Upon successful execution: The output of `id`, written by the background script, is printed.
+
+    References:
+    - https://man7.org/linux/man-pages/man1/nohup.1.html
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      printf '#!/bin/sh\nid > /tmp/T1059.004_nohup.out\n' > /tmp/T1059.004_nohup.sh
+      chmod +x /tmp/T1059.004_nohup.sh
+      nohup /tmp/T1059.004_nohup.sh > /dev/null 2>&1 &
+      sleep 2; cat /tmp/T1059.004_nohup.out
+    cleanup_command: |
+      rm -f /tmp/T1059.004_nohup.sh /tmp/T1059.004_nohup.out
+    name: sh
+    elevation_required: false
+- name: Execute commands with bpftrace --unsafe
+  description: |
+    bpftrace can run arbitrary commands with system() when started with --unsafe, which can be abused for execution from a trusted tracing tool.
+
+    Upon successful execution: The output of `id`, run by bpftrace, is printed.
+
+    References:
+    - https://github.com/bpftrace/bpftrace/blob/master/man/adoc/bpftrace.adoc
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: bpftrace must be installed
+    prereq_command: |
+      if [ -x "$(command -v bpftrace)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q bpftrace) || (which dnf && dnf install -y bpftrace) || (which yum && yum install -y bpftrace)
+  executor:
+    command: |
+      timeout 30 bpftrace --unsafe -e 'BEGIN { system("id"); exit(); }'
+    name: sh
+    elevation_required: true
