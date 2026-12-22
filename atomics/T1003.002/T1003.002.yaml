@@ -190,3 +190,16 @@ atomic_tests:
       del %temp%\security >nul 2> nul
     name: command_prompt
     elevation_required: true
+- name: Request a Backup of the SAM Hive with Wbadmin
+  description: |
+    Starts "wbadmin start backup" for the SAM registry hive file. Adversaries use the backup tool to copy files that are locked by
+    the system. The backup target is a share on the local host that does not exist, so wbadmin stops with an error and no
+    backup is written. See https://lolbas-project.github.io/lolbas/Binaries/Wbadmin/
+    Upon successful execution, wbadmin.exe is started with the command line and reports that the backup target is not valid.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      wbadmin start backup -backupTarget:\\127.0.0.1\T1003.002_backup -include:C:\Windows\System32\config\SAM -quiet
+    name: command_prompt
+    elevation_required: true

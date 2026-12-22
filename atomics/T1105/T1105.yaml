@@ -1302,3 +1302,43 @@ atomic_tests:
     elevation_required: false
     command: |
       kubectl run #{pod_name} --image=#{image_name} --restart=Never --rm -it -- curl -ksL #{remote_url}
+- name: Certutil Download from a Direct IP Address
+  description: |
+    Uses "certutil -urlcache" to download a file from a URL that contains an IP address instead of a host name. The URL points to
+    the local host, so the download fails unless a web server listens there.
+    Upon successful execution, certutil.exe is started with the download command line and reports a connection error.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      certutil -urlcache -split -f http://127.0.0.1/T1105.txt "%TEMP%\T1105_certutil.txt"
+    cleanup_command: |
+      del /f /q "%TEMP%\T1105_certutil.txt" >nul 2>&1
+    name: command_prompt
+- name: Curl Download from a Direct IP Address
+  description: |
+    Downloads two files with curl.exe from a URL that contains an IP address instead of a host name: a PowerShell script and a text
+    file. The URL points to the local host, so the downloads fail unless a web server listens there.
+    Upon successful execution, curl.exe is started twice with the --output option.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      curl -s http://127.0.0.1/T1105.txt --output "%TEMP%\T1105_curl.txt"
+      curl -s http://127.0.0.1/T1105.ps1 --output "%TEMP%\T1105_curl.ps1"
+    cleanup_command: |
+      del /f /q "%TEMP%\T1105_curl.ps1" "%TEMP%\T1105_curl.txt" >nul 2>&1
+    name: command_prompt
+- name: Curl Download and Execute in One Cmd.exe Command Line
+  description: |
+    Starts a second cmd.exe whose command line downloads a file with curl.exe to the AppData folder and then uses it, the typical
+    shape of a download-and-execute one-liner. The URL points to the local host; the second command only prints the file if it exists.
+    Upon successful execution, cmd.exe and curl.exe are started; the download fails unless a web server listens on the local host.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      cmd /c "curl -s http://127.0.0.1/T1105.txt -o %AppData%\T1105_combo.txt & type %AppData%\T1105_combo.txt"
+    cleanup_command: |
+      del /f /q "%AppData%\T1105_combo.txt" >nul 2>&1
+    name: command_prompt

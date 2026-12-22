@@ -634,3 +634,14 @@ atomic_tests:
       rm -f /tmp/creds.txt
     elevation_required: true
     name: sh
+- name: Search Files in Subfolders for Passwords with Findstr
+  description: |
+    Searches all text and configuration files below the profile of the current user for the word "password" with a recursive,
+    case-insensitive findstr.exe search.
+    Upon successful execution, the names of the files that contain the word are printed.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      findstr /s /i /m "password" "%USERPROFILE%\Documents\*.txt" "%USERPROFILE%\Documents\*.ini" "%USERPROFILE%\Documents\*.config"
+    name: command_prompt

@@ -116,3 +116,17 @@ atomic_tests:
     cleanup_command: |
       del #{cleanup_path}\#{cleanup_file} >nul 2>&1
     name: command_prompt
+- name: Bitsadmin Job with a Download from a Direct IP Address
+  description: |
+    Creates a BITS job with bitsadmin.exe and adds a file whose URL contains an IP address instead of a host name. The URL points
+    to the local host and the job is never resumed, so nothing is downloaded.
+    Upon successful execution, bitsadmin.exe reports that the job was created and the file was added.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      bitsadmin /create T1197_DirectIp
+      bitsadmin /addfile T1197_DirectIp http://127.0.0.1/T1197.txt "%TEMP%\T1197_download.txt"
+    cleanup_command: |
+      bitsadmin /cancel T1197_DirectIp >nul 2>&1
+    name: command_prompt

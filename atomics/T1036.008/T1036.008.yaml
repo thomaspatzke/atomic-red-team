@@ -15,3 +15,19 @@ atomic_tests:
         sh /tmp/image.png
       cleanup_command: |
         rm -f /tmp/image.png
+  - name: Export a Registry Key to a File with a PDF Extension with Regedit
+    description: |
+      Exports a registry key with "regedit /E" to a file with the extension .pdf. Adversaries give exported registry data the
+      extension of a document to hide it from a quick review.
+      Upon successful execution, the file T1036.008_export.pdf in the temp folder contains the exported key as text.
+    supported_platforms:
+    - windows
+    executor:
+      command: |
+        reg add HKCU\Software\AtomicRedTeam\T1036.008 /v marker /t REG_SZ /d export /f
+        regedit /E "%TEMP%\T1036.008_export.pdf" HKEY_CURRENT_USER\Software\AtomicRedTeam\T1036.008
+      cleanup_command: |
+        del /f /q "%TEMP%\T1036.008_export.pdf" >nul 2>&1
+        reg delete HKCU\Software\AtomicRedTeam\T1036.008 /f >nul 2>&1
+      name: command_prompt
+      elevation_required: true

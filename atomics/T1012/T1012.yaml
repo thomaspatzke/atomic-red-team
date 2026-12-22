@@ -136,3 +136,17 @@ atomic_tests:
     name: command_prompt
     command: |
       reg.exe query HKLM\SYSTEM\CurrentControlSet\Control /v SystemStartOptions
+- name: Export the SAM Registry Hive Key using Regedit.exe
+  description: |
+    Exports HKEY_LOCAL_MACHINE\SAM to a .reg file with regedit.exe /E. Adversaries export the SAM, SECURITY and SYSTEM keys to look
+    for credential material. Without SYSTEM rights the export only contains the key names that administrators may read.
+    Upon successful execution, the file %TEMP%\T1012_sam_export.reg is created.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      regedit.exe /E "%TEMP%\T1012_sam_export.reg" HKEY_LOCAL_MACHINE\SAM
+    cleanup_command: |
+      del /f /q "%TEMP%\T1012_sam_export.reg" >nul 2>&1
+    name: command_prompt
+    elevation_required: true

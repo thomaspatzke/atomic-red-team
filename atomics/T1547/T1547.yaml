@@ -56,3 +56,14 @@ atomic_tests:
       reg delete "HKEY_CURRENT_USER\Software\Microsoft\Terminal Server Client\Default\Addins\#{Subkey_Added}" /f      
     name: command_prompt
     elevation_required: true
+- name: Run Grpconv.exe with the -o Option
+  description: |
+    Runs "grpconv.exe -o". The Program Manager group converter processes the entries below the RunOnceEx style setup keys when it is
+    started with this option, which has been used to trigger a persisted payload.
+    Upon successful execution, grpconv.exe is started and exits.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      grpconv.exe -o
+    name: command_prompt

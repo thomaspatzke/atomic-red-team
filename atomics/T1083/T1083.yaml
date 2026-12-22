@@ -270,3 +270,14 @@ atomic_tests:
       Write-Output "Enumeration complete. Results written to: $out"
     cleanup_command: |
       Remove-Item -Path "#{output_file}" -ErrorAction SilentlyContinue
+- name: Find Folders Writable for Everyone with Icacls and Findstr
+  description: |
+    Lists the permissions of the folders in C:\Program Files with icacls.exe and filters the output with findstr.exe for the group
+    Everyone. Privilege escalation scripts use this to find program folders that any user may modify.
+    Upon successful execution, the matching permission lines are printed (usually none).
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      icacls "C:\Program Files\*" 2>nul | findstr "Everyone"
+    name: command_prompt

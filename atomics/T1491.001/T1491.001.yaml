@@ -232,3 +232,19 @@ atomic_tests:
         Write-Warning "Cleanup failed with error: $_"
       }
 
+- name: Set a Ransom Note as Legal Notice Logon Message
+  description: |
+    Sets LegalNoticeCaption and LegalNoticeText to a ransom note style message with reg.exe. Windows shows this text to every user
+    before logon. The cleanup command clears both values again.
+    Upon successful execution, reg.exe reports "The operation completed successfully." twice.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v LegalNoticeCaption /t REG_SZ /d "Your files are encrypted" /f
+      reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v LegalNoticeText /t REG_SZ /d "All your files have been encrypted. This is an Atomic Red Team test (T1491.001)." /f
+    cleanup_command: |
+      reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v LegalNoticeCaption /t REG_SZ /d "" /f >nul 2>&1
+      reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v LegalNoticeText /t REG_SZ /d "" /f >nul 2>&1
+    name: command_prompt
+    elevation_required: true

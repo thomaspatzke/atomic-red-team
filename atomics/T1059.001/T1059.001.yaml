@@ -497,3 +497,131 @@ atomic_tests:
       #{soaphound_path} --user $(#{user})@$(#{domain}) --password #{password} --dc #{dc} --buildcache --cachefilename #{cachefilename}
     name: powershell
 
+- name: PowerShell Hidden Window with Encoded In-Memory Stream Keywords
+  description: |
+    Starts PowerShell with a hidden window and a Base64 encoded command that uses IO.MemoryStream and IO.Compression classes.
+    Loaders use these classes to unpack a compressed payload in memory. The script only compresses and unpacks a short text.
+    The encoded command decodes to:
+    $ms = New-Object IO.MemoryStream; $gz = New-Object IO.Compression.GzipStream($ms, [IO.Compression.CompressionMode]::Compress); $gz.Close(); Write-Host ('T1059.001 compressed bytes: ' + $ms.ToArray().Length)
+    Upon successful execution, a child powershell.exe process is started with the Base64 encoded command.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      powershell.exe -NoProfile -WindowStyle hidden -enc JABtAHMAIAA9ACAATgBlAHcALQBPAGIAagBlAGMAdAAgAEkATwAuAE0AZQBtAG8AcgB5AFMAdAByAGUAYQBtADsAIAAkAGcAegAgAD0AIABOAGUAdwAtAE8AYgBqAGUAYwB0ACAASQBPAC4AQwBvAG0AcAByAGUAcwBzAGkAbwBuAC4ARwB6AGkAcABTAHQAcgBlAGEAbQAoACQAbQBzACwAIABbAEkATwAuAEMAbwBtAHAAcgBlAHMAcwBpAG8AbgAuAEMAbwBtAHAAcgBlAHMAcwBpAG8AbgBNAG8AZABlAF0AOgA6AEMAbwBtAHAAcgBlAHMAcwApADsAIAAkAGcAegAuAEMAbABvAHMAZQAoACkAOwAgAFcAcgBpAHQAZQAtAEgAbwBzAHQAIAAoACcAVAAxADAANQA5AC4AMAAwADEAIABjAG8AbQBwAHIAZQBzAHMAZQBkACAAYgB5AHQAZQBzADoAIAAnACAAKwAgACQAbQBzAC4AVABvAEEAcgByAGEAeQAoACkALgBMAGUAbgBnAHQAaAApAA==
+    name: powershell
+- name: PowerShell Encoded Command with WMI Class Win32_Process
+  description: |
+    Starts PowerShell with a Base64 encoded command that queries the WMI class Win32_Process. Adversaries hide WMI class names in
+    encoded commands to evade command line detections.
+    The encoded command decodes to:
+    Get-CimInstance -ClassName Win32_Process | Select-Object -First 3 -Property Name, ProcessId
+    Upon successful execution, a child powershell.exe process is started with the Base64 encoded command.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      powershell.exe -NoProfile -enc RwBlAHQALQBDAGkAbQBJAG4AcwB0AGEAbgBjAGUAIAAtAEMAbABhAHMAcwBOAGEAbQBlACAAVwBpAG4AMwAyAF8AUAByAG8AYwBlAHMAcwAgAHwAIABTAGUAbABlAGMAdAAtAE8AYgBqAGUAYwB0ACAALQBGAGkAcgBzAHQAIAAzACAALQBQAHIAbwBwAGUAcgB0AHkAIABOAGEAbQBlACwAIABQAHIAbwBjAGUAcwBzAEkAZAA=
+    name: powershell
+- name: PowerShell Encoded Command with IEX and FromBase64String
+  description: |
+    Starts PowerShell with a Base64 encoded command that decodes a second Base64 string with FromBase64String and runs the result
+    with IEX. The inner string decodes to "Write-Host T1059.001".
+    The encoded command decodes to:
+    IEX ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('V3JpdGUtSG9zdCBUMTA1OS4wMDE=')))
+    Upon successful execution, a child powershell.exe process is started with the Base64 encoded command.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      powershell.exe -NoProfile -enc SQBFAFgAIAAoAFsAVABlAHgAdAAuAEUAbgBjAG8AZABpAG4AZwBdADoAOgBVAFQARgA4AC4ARwBlAHQAUwB0AHIAaQBuAGcAKABbAEMAbwBuAHYAZQByAHQAXQA6ADoARgByAG8AbQBCAGEAcwBlADYANABTAHQAcgBpAG4AZwAoACcAVgAzAEoAcABkAEcAVQB0AFMARwA5AHoAZABDAEIAVQBNAFQAQQAxAE8AUwA0AHcATQBEAEUAPQAnACkAKQApAA==
+    name: powershell
+- name: PowerShell Encoded Net.WebClient with Unusual Casing
+  description: |
+    Starts PowerShell with a Base64 encoded command that creates a Net.WebClient object written with mixed upper and lower case
+    letters (NeT.wEBClient). Obfuscation tools randomize the casing to evade string matching. No request is sent.
+    The encoded command decodes to:
+    $c = New-Object NeT.wEBClient; Write-Host ('T1059.001 ' + $c.GetType().FullName); $c.Dispose()
+    Upon successful execution, a child powershell.exe process is started with the Base64 encoded command.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      powershell.exe -NoProfile -enc JABjACAAPQAgAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAVAAuAHcARQBCAEMAbABpAGUAbgB0ADsAIABXAHIAaQB0AGUALQBIAG8AcwB0ACAAKAAnAFQAMQAwADUAOQAuADAAMAAxACAAJwAgACsAIAAkAGMALgBHAGUAdABUAHkAcABlACgAKQAuAEYAdQBsAGwATgBhAG0AZQApADsAIAAkAGMALgBEAGkAcwBwAG8AcwBlACgAKQA=
+    name: powershell
+- name: PowerShell Launch Parameters of the Empire Framework
+  description: |
+    Starts PowerShell with the parameter sequence that Empire launchers use (-NoP -sta -NonI -W Hidden -Enc) and a harmless
+    encoded command.
+    The encoded command decodes to:
+    Write-Host 'T1059.001 Empire launch parameters'
+    Upon successful execution, a child powershell.exe process is started with the Base64 encoded command.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      powershell.exe -NoP -sta -NonI -W Hidden -Enc VwByAGkAdABlAC0ASABvAHMAdAAgACcAVAAxADAANQA5AC4AMAAwADEAIABFAG0AcABpAHIAZQAgAGwAYQB1AG4AYwBoACAAcABhAHIAYQBtAGUAdABlAHIAcwAnAA==
+    name: powershell
+- name: PowerShell Launch Parameters of Impacket Wmiexec
+  description: |
+    Starts PowerShell with the parameter sequence that the PowerShell mode of Impacket wmiexec uses
+    (-NoP -NoL -sta -NonI -W Hidden -Exec Bypass -Enc) and a harmless encoded command.
+    The encoded command decodes to:
+    Write-Host 'T1059.001 wmiexec launch parameters'
+    Upon successful execution, a child powershell.exe process is started with the Base64 encoded command.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      powershell.exe -NoP -NoL -sta -NonI -W Hidden -Exec Bypass -Enc VwByAGkAdABlAC0ASABvAHMAdAAgACcAVAAxADAANQA5AC4AMAAwADEAIAB3AG0AaQBlAHgAZQBjACAAbABhAHUAbgBjAGgAIABwAGEAcgBhAG0AZQB0AGUAcgBzACcA
+    name: powershell
+- name: PowerShell Launch Parameters of a Sliver C2 Shell
+  description: |
+    Starts PowerShell with the command line that the Sliver C2 implant uses for its interactive shell
+    (-NoExit -Command [Console]::OutputEncoding=[Text.UTF8Encoding]::UTF8). The input of the shell is piped from "echo exit", so the
+    shell ends at once.
+    Upon successful execution, powershell.exe is started with the Sliver command line and exits.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      echo exit | powershell.exe -NoExit -Command [Console]::OutputEncoding=[Text.UTF8Encoding]::UTF8
+    name: command_prompt
+- name: PowerShell Launch Parameters of the Covenant Framework
+  description: |
+    Starts PowerShell with the parameter sequence that Covenant launchers use (-Sta -Nop -Window Hidden -Command) and a harmless command.
+    Upon successful execution, a child powershell.exe process is started with these parameters.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      powershell.exe -Sta -Nop -Window Hidden -Command Write-Host T1059.001_Covenant_launch_parameters
+    name: powershell
+- name: PowerShell Script Run from the Public User Folder
+  description: |
+    Writes a PowerShell script to C:\Users\Public and runs it with the -f (File) parameter. The Public folder is writable for all
+    users and is often used to stage scripts.
+    Upon successful execution, powershell.exe runs the script, which prints a text.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      echo Write-Host T1059.001 script in the Public folder> C:\Users\Public\T1059.001_public.ps1
+      powershell.exe -NoProfile -ExecutionPolicy Bypass -f C:\Users\Public\T1059.001_public.ps1
+    cleanup_command: |
+      del /f /q C:\Users\Public\T1059.001_public.ps1 >nul 2>&1
+    name: command_prompt
+- name: PowerShell Script Read from a Redirected Input Stream
+  description: |
+    Runs a PowerShell script that is not passed as a file or command parameter but is read from the standard input
+    ("powershell.exe - < script"). See https://lolbas-project.github.io/lolbas/Binaries/Powershell/
+    Upon successful execution, the inner powershell.exe reads the script from its input and prints a text.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      Set-Content -Path 'C:\Users\Public\T1059.001_stdin.txt' -Value 'Write-Host T1059.001 script from redirected input'
+      cmd.exe /c 'powershell.exe -NoProfile - < C:\Users\Public\T1059.001_stdin.txt'
+    cleanup_command: |
+      Remove-Item -Path 'C:\Users\Public\T1059.001_stdin.txt' -Force -ErrorAction SilentlyContinue
+    name: powershell

@@ -13,3 +13,15 @@ atomic_tests:
       Invoke-Inveigh -ConsoleOutput Y -NBNS Y -MDNS Y -HTTPS Y -PROXY Y
     name: powershell
     elevation_required: true
+- name: DNS Lookup of a Name with a Marshalled Target Information Suffix
+  description: |
+    Looks up a host name that ends with the marshalled CREDENTIAL_TARGET_INFORMATION structure used for Kerberos relay over DNS
+    (for example "host1UWhRCA...BAAAA"). A Windows client that connects to such a name asks for a Kerberos ticket for the short
+    host name but sends it to the address the adversary registered for the long one. The lookup goes to the local host.
+    Upon successful execution, nslookup.exe reports a timeout or a non-existent domain.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      nslookup -timeout=1 -retry=1 atomic1UWhRCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYBAAAA 127.0.0.1
+    name: command_prompt

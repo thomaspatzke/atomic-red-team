@@ -108,3 +108,40 @@ atomic_tests:
       cmd.exe /Q /c #{command_to_execute} 1> \\127.0.0.1\ADMIN$\#{output_file} 2>&1
     name: command_prompt
     elevation_required: true
+- name: Mount a WebDAV Share with Net Use and an HTTP URL
+  description: |
+    Connects a network drive to a WebDAV share with "net use" and an http:// URL. Adversaries host payloads on internet WebDAV
+    servers and mount them like a file share. The URL points to the local host.
+    Upon successful execution, net.exe is started and reports an error because no WebDAV server listens on the local host.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      net use * http://127.0.0.1:8080/T1021.002
+    name: command_prompt
+- name: Net Use with a Password on the Command Line
+  description: |
+    Connects to an administrative share with "net use" and passes user name and password on the command line. The connection goes
+    to the local host with an account that does not exist, so the logon fails.
+    Upon successful execution, net.exe is started and reports a logon failure.
+  supported_platforms:
+  - windows
+  input_arguments:
+    drive_letter:
+      description: Drive letter to map
+      type: string
+      default: Q
+    user_name:
+      description: User name for the connection
+      type: string
+      default: T1021002User
+    password:
+      description: Password for the connection
+      type: string
+      default: T1021002-Passw0rd
+  executor:
+    command: |
+      net use #{drive_letter}: \\127.0.0.1\C$ /USER:#{user_name} #{password}
+    cleanup_command: |
+      net use #{drive_letter}: /delete /y >nul 2>&1
+    name: command_prompt

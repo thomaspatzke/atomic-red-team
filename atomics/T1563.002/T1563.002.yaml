@@ -25,3 +25,17 @@ atomic_tests:
       sc.exe delete sesshijack >nul 2>&1
     name: command_prompt
     elevation_required: true
+- name: Start an RDP Shadow Session without Consent Prompt
+  description: |
+    Starts the Remote Desktop client with the options to shadow a session without asking its user (/shadow and /noconsentprompt).
+    The target is session 1 on the local host. Whether the session can be shadowed depends on the shadowing policy; the client shows
+    an error dialog otherwise. The cleanup command closes all mstsc.exe processes.
+    Upon successful execution, mstsc.exe is started with the shadow options.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      start "" mstsc.exe /v:127.0.0.1 /shadow:1 /noconsentprompt
+    cleanup_command: |
+      taskkill /f /im mstsc.exe >nul 2>&1
+    name: command_prompt

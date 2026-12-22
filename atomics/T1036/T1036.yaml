@@ -78,3 +78,60 @@ atomic_tests:
               Remove-Item -Path "C:\Users\Public\Libraries\staging" -Force
           }
       }
+- name: Execute a Program From the Windows Debug Folder
+  description: |
+    Copies a program into C:\Windows\debug (a world-writable directory under %windir% that malware
+    uses to look system-resident) and runs it from there.
+    Upon successful execution the program (hostname.exe) runs from the debug folder and prints the computer name.
+    References: https://attack.mitre.org/techniques/T1036/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      copy "%windir%\System32\hostname.exe" "%windir%\debug\AtomicT1036.exe" >nul
+      "%windir%\debug\AtomicT1036.exe"
+    cleanup_command: |
+      del "%windir%\debug\AtomicT1036.exe" >nul 2>&1
+    name: command_prompt
+    elevation_required: true
+- name: Change Console Code Page to Cyrillic via MODE.COM
+  description: |
+    Switches the console code page to Cyrillic (1251) with mode.com. Changing the code page to a
+    foreign language is used to run localized payloads or evade string-based detection.
+    Upon successful execution the console status for the new code page is printed; cleanup restores 437.
+    References: https://attack.mitre.org/techniques/T1036/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      mode con cp select=1251
+    cleanup_command: |
+      mode con cp select=437 >nul 2>&1
+    name: command_prompt
+- name: Change Console Code Page to Chinese via CHCP
+  description: |
+    Switches the active console code page to Chinese (936) with chcp.com - a code-page switch used
+    to run localized payloads or evade string-based detection.
+    Upon successful execution chcp prints "Active code page: 936"; cleanup restores 437.
+    References: https://attack.mitre.org/techniques/T1036/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      chcp 936
+    cleanup_command: |
+      chcp 437 >nul 2>&1
+    name: command_prompt
+- name: Execute a System Binary via a Path Traversal Sequence
+  description: |
+    Runs a system binary through a path that contains a \..\ traversal sequence. Padding the path
+    with traversal sequences is used to defeat naive path-based allow/deny lists while still resolving to
+    the real binary.
+    Upon successful execution hostname.exe runs via the traversal path and prints the computer name.
+    References: https://attack.mitre.org/techniques/T1036/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      "%windir%\System32\..\System32\hostname.exe"
+    name: command_prompt

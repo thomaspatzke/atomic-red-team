@@ -430,3 +430,17 @@ atomic_tests:
       rmdir "#{output_folder}" /s /q >nul 2> nul
     name: command_prompt
     elevation_required: true
+- name: Configure a Full LSASS Crash Dump via WER LocalDumps Registry Key
+  description: |
+    Configures Windows Error Reporting to write a full memory dump (DumpType 2) whenever lsass.exe crashes. An adversary who can
+    crash or suspend LSASS then gets a dump with credentials without using a dumping tool. The test only writes the setting.
+    Upon successful execution, reg.exe reports "The operation completed successfully."
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\lsass.exe" /v DumpType /t REG_DWORD /d 2 /f
+    cleanup_command: |
+      reg delete "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\lsass.exe" /f >nul 2>&1
+    name: command_prompt
+    elevation_required: true

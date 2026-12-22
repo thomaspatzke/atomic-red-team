@@ -41,3 +41,19 @@ atomic_tests:
       rm "#{file_to_manipulate}"
     name: powershell
     elevation_required: false
+- name: Delete IIS Web Server Log Files
+  description: |
+    Creates a dummy log file in its own folder below C:\inetpub\logs\LogFiles and deletes it with the del command. Adversaries delete
+    the IIS logs to remove the traces of web shell requests. Real log files are not touched.
+    Upon successful execution, the dummy log file is deleted.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      mkdir "C:\inetpub\logs\LogFiles\T1070_atomic" 2>nul
+      echo T1070 > "C:\inetpub\logs\LogFiles\T1070_atomic\u_ex000101.log"
+      del /f /q "C:\inetpub\logs\LogFiles\T1070_atomic\*.log"
+    cleanup_command: |
+      rmdir /s /q "C:\inetpub\logs\LogFiles\T1070_atomic" >nul 2>&1
+    name: command_prompt
+    elevation_required: true

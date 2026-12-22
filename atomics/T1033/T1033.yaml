@@ -144,3 +144,29 @@ atomic_tests:
     elevation_required: false
     command: |
       whoami #{whoami_args}
+- name: Run Whoami as SYSTEM through a Scheduled Task
+  description: |
+    Creates a scheduled task that runs "whoami.exe /all" as NT AUTHORITY\SYSTEM and starts it. Whoami running as SYSTEM is a common
+    first command after a privilege escalation or in a service based remote shell.
+    Upon successful execution, schtasks.exe reports that the task was created and started.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      schtasks /create /tn "T1033_WhoamiSystem" /ru SYSTEM /sc once /st 23:59 /f /tr "whoami.exe /all"
+      schtasks /run /tn "T1033_WhoamiSystem"
+      ping -n 4 127.0.0.1 >nul
+    cleanup_command: |
+      schtasks /delete /tn "T1033_WhoamiSystem" /f >nul 2>&1
+    name: command_prompt
+    elevation_required: true
+- name: Group Membership Discovery with Whoami /groups
+  description: |
+    Lists the groups of the current user with "whoami /groups".
+    Upon successful execution, the group memberships of the current user are printed.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      whoami /groups
+    name: command_prompt

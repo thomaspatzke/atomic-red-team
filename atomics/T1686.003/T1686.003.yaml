@@ -86,3 +86,31 @@ atomic_tests:
           }
           Remove-Item $backupFile
       }
+- name: Allow a Program in the Public Folder through the Firewall with Netsh
+  description: |
+    Adds an inbound Windows Firewall rule with netsh.exe that allows a program in C:\Users\Public. Malware adds such rules so that
+    its listener can be reached from the network. The program does not exist.
+    Upon successful execution, netsh.exe prints "Ok."
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      netsh advfirewall firewall add rule name="T1686.003 Atomic Public Program" dir=in action=allow program="C:\Users\Public\T1686.003_payload.exe" enable=yes
+    cleanup_command: |
+      netsh advfirewall firewall delete rule name="T1686.003 Atomic Public Program" >nul 2>&1
+    name: command_prompt
+    elevation_required: true
+- name: Delete a Firewall Rule with Netsh
+  description: |
+    Creates a blocking Windows Firewall rule and deletes it again with netsh.exe. Adversaries delete rules that block their traffic.
+    Upon successful execution, netsh.exe prints "Ok." and "Deleted 1 rule(s)."
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      netsh advfirewall firewall add rule name="T1686.003 Atomic Delete Me" dir=in action=block protocol=TCP localport=65123
+      netsh advfirewall firewall delete rule name="T1686.003 Atomic Delete Me"
+    cleanup_command: |
+      netsh advfirewall firewall delete rule name="T1686.003 Atomic Delete Me" >nul 2>&1
+    name: command_prompt
+    elevation_required: true

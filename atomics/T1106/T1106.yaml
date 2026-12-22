@@ -77,3 +77,16 @@ atomic_tests:
       $PathToAtomicsFolder\T1106\bin\x64\syscall.exe -debug
     cleanup_command: |
        Stop-Process -Name CalculatorApp -ErrorAction SilentlyContinue
+- name: Read Ntdll.dll with the Type Command (NtdllPipe Style)
+  description: |
+    Reads ntdll.dll with the type command of cmd.exe. The NtdllPipe technique reads a clean copy of ntdll.dll this way and pipes it
+    into the malware process, which then removes the hooks of a security product. The test writes the copy to a file.
+    Upon successful execution, the file %TEMP%\T1106_ntdll_copy.bin is created.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      type c:\windows\system32\ntdll.dll > "%TEMP%\T1106_ntdll_copy.bin"
+    cleanup_command: |
+      del /f /q "%TEMP%\T1106_ntdll_copy.bin" >nul 2>&1
+    name: command_prompt

@@ -78,3 +78,28 @@ atomic_tests:
       del %TEMP%\LibHello.js
       del %TEMP%\LibHello.dll
     name: command_prompt
+- name: AspNet_Compiler.exe Compilation From a World-Writable Path
+  description: |
+    Runs the .NET aspnet_compiler.exe utility referencing a path under C:\Users\Public. aspnet_compiler can
+    compile and execute attacker-supplied code hosted in a web-app folder. A non-existent app folder is used
+    so compilation fails. Upon successful execution aspnet_compiler returns an error. References:
+    https://attack.mitre.org/techniques/T1127/ ;
+    https://lolbas-project.github.io/lolbas/Binaries/Aspnet_Compiler/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      C:\Windows\Microsoft.NET\Framework64\v4.0.30319\aspnet_compiler.exe -v none -p C:\Users\Public\atomicT1127 -f C:\Users\Public\atomicT1127out
+    name: command_prompt
+- name: Ilasm.exe Compiles IL Code to a DLL
+  description: |
+    Runs the .NET ilasm.exe utility with the /dll switch to compile IL source. A non-existent .il source
+    file is used so compilation fails. Upon successful execution ilasm returns a "could not open" error.
+    References: https://attack.mitre.org/techniques/T1127/ ;
+    https://lolbas-project.github.io/lolbas/Binaries/Ilasm/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      C:\Windows\Microsoft.NET\Framework64\v4.0.30319\ilasm.exe /dll C:\Users\Public\atomicT1127.il
+    name: command_prompt

@@ -140,3 +140,93 @@ atomic_tests:
     cleanup_command: |
       rmdir /S /Q #{folder_name} >nul 2>&1
     name: command_prompt
+- name: Compress a File into an NTFS Alternate Data Stream via Diantz
+  description: |
+    Uses the built-in diantz.exe utility to write a .cab archive directly into the alternate data
+    stream of a host file, a LOLBin technique for staging payloads inside ADS.
+    Upon successful execution diantz reports the cabinet was built with "100.0% of uncompressed bytes".
+    References: https://attack.mitre.org/techniques/T1564/004/ ; https://lolbas-project.github.io/lolbas/Binaries/Diantz/
+  supported_platforms:
+  - windows
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      diantz.exe must be available
+    prereq_command: |
+      if (Test-Path "$env:windir\System32\diantz.exe") {exit 0} else {exit 1}
+    get_prereq_command: |
+      Write-Host "diantz.exe cannot be installed separately and is missing on current Windows 11 clients. Run this test on a Windows version that ships it."
+  executor:
+    command: |
+      echo atomic T1564.004 diantz > "%TEMP%\T1564_src.txt"
+      diantz.exe "%TEMP%\T1564_src.txt" "%TEMP%\T1564_host.txt:payload.cab"
+    cleanup_command: |
+      del "%TEMP%\T1564_src.txt" "%TEMP%\T1564_host.txt" >nul 2>&1
+    name: command_prompt
+- name: Copy a File into an NTFS Alternate Data Stream via Extrac32
+  description: |
+    Uses the built-in extrac32.exe utility to copy data into the alternate data stream of a host
+    file, a LOLBin technique for hiding content inside ADS.
+    Upon successful execution extrac32 writes the stream without error.
+    References: https://attack.mitre.org/techniques/T1564/004/ ; https://lolbas-project.github.io/lolbas/Binaries/Extrac32/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      makecab "%windir%\System32\drivers\etc\hosts" "%TEMP%\T1564_e.cab" >nul
+      extrac32.exe /Y /C "%TEMP%\T1564_e.cab" "%TEMP%\T1564_ehost.txt:data.cab"
+    cleanup_command: |
+      del "%TEMP%\T1564_e.cab" "%TEMP%\T1564_ehost.txt" >nul 2>&1
+    name: command_prompt
+- name: Export a Registry Key into an NTFS Alternate Data Stream via Regedit
+  description: |
+    Exports a registry key with regedit.exe /e, writing the .reg export into the alternate data
+    stream of a host file so the exported data is hidden from a directory listing.
+    Upon successful execution the stream is created and regedit exits.
+    References: https://attack.mitre.org/techniques/T1564/004/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKCU\Software\AtomicT1564" /v Test /t REG_SZ /d 1 /f
+      regedit /e "%TEMP%\T1564_rhost.txt:export.reg" "HKEY_CURRENT_USER\Software\AtomicT1564"
+    cleanup_command: |
+      reg delete "HKCU\Software\AtomicT1564" /f >nul 2>&1
+      del "%TEMP%\T1564_rhost.txt" >nul 2>&1
+    name: command_prompt
+    elevation_required: true
+- name: Execute a Program via its NTFS 8.3 Short Name Path
+  description: |
+    Copies a program into a long-named directory and runs it through its NTFS 8.3 short name
+    (e.g. ATOMIC~1\LONGPR~1.EXE), resolved at runtime with a for-loop. Short names let attackers obscure
+    the real path and bypass naive path-based allow/deny lists.
+    Upon successful execution the program (hostname.exe) runs and prints the computer name. Requires 8.3
+    short-name generation to be enabled on the volume (default on the system drive).
+    References: https://attack.mitre.org/techniques/T1564/004/ ; https://learn.microsoft.com/windows-server/administration/windows-commands/dir
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      mkdir "%TEMP%\AtomicLongDirName" >nul 2>&1
+      copy "%windir%\System32\hostname.exe" "%TEMP%\AtomicLongDirName\LongProgramName.exe" >nul
+      for %I in ("%TEMP%\AtomicLongDirName\LongProgramName.exe") do @"%~sI"
+    cleanup_command: |
+      rmdir /s /q "%TEMP%\AtomicLongDirName" >nul 2>&1
+    name: command_prompt
+- name: Run a DLL from an Alternate Data Stream with Rundll32
+  description: |
+    Stores a copy of advpack.dll in an alternate data stream of a text file and runs it from there with rundll32.exe.
+    The process is created through WMI so that its command line is exactly the one given. The called function (DelNodeRunDLL32)
+    gets a path that does not exist and does nothing.
+    See https://lolbas-project.github.io/lolbas/Binaries/Rundll32/
+    Upon successful execution, Invoke-CimMethod returns ReturnValue 0 and rundll32.exe loads the DLL from the stream.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      Set-Content -Path 'C:\Users\Public\T1564.004_host.txt' -Value 'T1564.004'
+      cmd.exe /c 'type C:\Windows\System32\advpack.dll > C:\Users\Public\T1564.004_host.txt:advpack.dll'
+      Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine='rundll32.exe "C:\Users\Public\T1564.004_host.txt:advpack.dll",DelNodeRunDLL32 C:\Users\Public\T1564.004_nonexistent'}
+    cleanup_command: |
+      Remove-Item 'C:\Users\Public\T1564.004_host.txt' -Force -ErrorAction SilentlyContinue
+    name: powershell

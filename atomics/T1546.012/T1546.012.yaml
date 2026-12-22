@@ -92,3 +92,17 @@ atomic_tests:
       Remove-Item $registryPath -force
     name: powershell
     elevation_required: true
+- name: Register an App Paths Entry that Points to the Public Folder
+  description: |
+    Creates an App Paths entry for the current user whose default value points to a program in C:\Users\Public. Windows resolves
+    program names through App Paths (for example in the Run dialog or with ShellExecute), so the name t1546atomic.exe then starts the
+    payload. The program of the test does not exist.
+    Upon successful execution, reg.exe reports "The operation completed successfully."
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\App Paths\t1546atomic.exe" /ve /t REG_SZ /d "C:\Users\Public\T1546.012_payload.exe" /f
+    cleanup_command: |
+      reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\App Paths\t1546atomic.exe" /f >nul 2>&1
+    name: command_prompt

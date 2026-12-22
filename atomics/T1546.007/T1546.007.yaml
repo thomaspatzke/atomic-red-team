@@ -33,3 +33,17 @@ atomic_tests:
       netsh.exe delete helper "#{helper_file}"
     name: command_prompt
     elevation_required: true
+- name: Register a Netsh Helper DLL from the Public Folder via Registry
+  description: |
+    Adds a value below HKLM\SOFTWARE\Microsoft\NetSh that points to a DLL in C:\Users\Public. netsh.exe loads every helper DLL listed
+    there each time it starts. The DLL of the test does not exist, netsh prints a load error for it until the cleanup has run.
+    Upon successful execution, reg.exe reports "The operation completed successfully."
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKLM\SOFTWARE\Microsoft\NetSh" /v T1546.007_atomic /t REG_SZ /d "C:\Users\Public\T1546.007_helper.dll" /f
+    cleanup_command: |
+      reg delete "HKLM\SOFTWARE\Microsoft\NetSh" /v T1546.007_atomic /f >nul 2>&1
+    name: command_prompt
+    elevation_required: true

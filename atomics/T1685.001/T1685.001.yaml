@@ -205,3 +205,18 @@ atomic_tests:
     cleanup_command: 'Remove-ItemProperty -Path #{CustomSDPath} -Name "CustomSD"'
     name: powershell
     elevation_required: true
+- name: Disable Security Event Logging via MiniNt Registry Key
+  description: |
+    Creates the key HKLM\SYSTEM\CurrentControlSet\Control\MiniNt. With this key Windows believes it runs as Windows PE and the Event Log
+    service stops writing Security events after its next start. The cleanup command deletes the key again; do not reboot between
+    the test and its cleanup.
+    Upon successful execution, reg.exe reports "The operation completed successfully."
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKLM\SYSTEM\CurrentControlSet\Control\MiniNt" /ve /t REG_SZ /d 1 /f
+    cleanup_command: |
+      reg delete "HKLM\SYSTEM\CurrentControlSet\Control\MiniNt" /f >nul 2>&1
+    name: command_prompt
+    elevation_required: true

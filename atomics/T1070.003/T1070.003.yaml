@@ -206,3 +206,32 @@ atomic_tests:
       Clear-History
     name: powershell
     elevation_required: false
+- name: Clear the Run Dialog History (RunMRU) using Reg.exe
+  description: |
+    Deletes the RunMRU key of the current user with reg.exe. The key holds the commands typed into the Run dialog (Win+R) and is
+    cleared by adversaries to remove traces, for example after a ClickFix style infection.
+    The key is exported to %TEMP%\T1070.003_RunMRU_backup.reg first and imported again by the cleanup command.
+    Upon successful execution, reg.exe reports "The operation completed successfully."
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU" /f
+      reg export "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU" "%TEMP%\T1070.003_RunMRU_backup.reg" /y
+      reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU" /f
+    cleanup_command: |
+      reg import "%TEMP%\T1070.003_RunMRU_backup.reg" >nul 2>&1
+      del /f /q "%TEMP%\T1070.003_RunMRU_backup.reg" >nul 2>&1
+    name: command_prompt
+- name: Unload the PSReadLine Module to Stop the PowerShell Command History
+  description: |
+    Removes the PSReadLine module from the PowerShell session. PSReadLine writes the command history file
+    (ConsoleHost_history.txt), so commands that are typed after the module is removed are not saved.
+    Upon successful execution, the module is not loaded in the session. In the non-interactive session of the test runner the
+    module is usually not loaded, so the command changes nothing there.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      Remove-Module -Name PSReadLine -ErrorAction SilentlyContinue
+    name: powershell

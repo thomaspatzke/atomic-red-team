@@ -105,3 +105,16 @@ atomic_tests:
       }
     name: powershell
     elevation_required: false
+- name: PowerShell Encoded Reflective Assembly Load
+  description: |
+    Starts PowerShell with a Base64 encoded command that calls [Reflection.Assembly]::Load(). Adversaries use this call to load
+    a .NET assembly from memory. The test loads the System.Xml assembly of the .NET Framework by its name.
+    The encoded command decodes to:
+    [Reflection.Assembly]::Load('System.Xml, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089') | ForEach-Object { Write-Host ('T1620 loaded ' + $_.GetName().Name) }
+    Upon successful execution, a child powershell.exe process is started with the Base64 encoded command.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      powershell.exe -NoProfile -enc WwBSAGUAZgBsAGUAYwB0AGkAbwBuAC4AQQBzAHMAZQBtAGIAbAB5AF0AOgA6AEwAbwBhAGQAKAAnAFMAeQBzAHQAZQBtAC4AWABtAGwALAAgAFYAZQByAHMAaQBvAG4APQA0AC4AMAAuADAALgAwACwAIABDAHUAbAB0AHUAcgBlAD0AbgBlAHUAdAByAGEAbAAsACAAUAB1AGIAbABpAGMASwBlAHkAVABvAGsAZQBuAD0AYgA3ADcAYQA1AGMANQA2ADEAOQAzADQAZQAwADgAOQAnACkAIAB8ACAARgBvAHIARQBhAGMAaAAtAE8AYgBqAGUAYwB0ACAAewAgAFcAcgBpAHQAZQAtAEgAbwBzAHQAIAAoACcAVAAxADYAMgAwACAAbABvAGEAZABlAGQAIAAnACAAKwAgACQAXwAuAEcAZQB0AE4AYQBtAGUAKAApAC4ATgBhAG0AZQApACAAfQA=
+    name: powershell

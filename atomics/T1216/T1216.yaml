@@ -19,3 +19,130 @@ atomic_tests:
     cleanup_command: |
       set comspec=%windir%\System32\cmd.exe
     name: command_prompt
+- name: CL_Invocation.ps1 SyncInvoke Proxy Execution
+  description: |
+    Dot-sources the signed Microsoft diagnostic script CL_Invocation.ps1 and calls its SyncInvoke function to
+    proxy-execute a program (here the benign whoami). Upon successful execution whoami runs via the signed
+    script. Without the script only the command line is logged. References: https://attack.mitre.org/techniques/T1216/ ;
+    https://lolbas-project.github.io/lolbas/Scripts/Cl_invocation/
+  supported_platforms:
+  - windows
+  input_arguments:
+    script_path:
+      description: Path to CL_Invocation.ps1
+      type: path
+      default: C:\Windows\diagnostics\system\AERO\CL_Invocation.ps1
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      CL_Invocation.ps1 must exist on disk at specified location (#{script_path})
+    prereq_command: |
+      if (Test-Path "#{script_path}") {exit 0} else {exit 1}
+    get_prereq_command: |
+      Write-Host "CL_Invocation.ps1 is part of the Windows 10 troubleshooting packs and is missing on current Windows 11 versions. Run this test on Windows 10 or set the input argument script_path."
+  executor:
+    command: |
+      powershell.exe -Command ". #{script_path}; SyncInvoke whoami.exe"
+    name: powershell
+- name: CL_Mutexverifiers.ps1 runAfterCancelProcess Proxy Execution
+  description: |
+    Reproduces the command line that the signed script CL_Mutexverifiers.ps1 uses to relaunch PowerShell
+    (-nologo -windowstyle minimized -file <temp script>). A harmless staged script in %TEMP% is used and
+    removed in cleanup. Upon successful execution the staged script runs and exits. References:
+    https://attack.mitre.org/techniques/T1216/ ;
+    https://lolbas-project.github.io/lolbas/Scripts/Cl_mutexverifiers/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      Set-Content -Path "$env:TEMP\atomicT1216.ps1" -Value "exit 0"
+      powershell.exe -nologo -windowstyle minimized -file "$env:TEMP\atomicT1216.ps1"
+    cleanup_command: |
+      Remove-Item "$env:TEMP\atomicT1216.ps1" -Force -ErrorAction SilentlyContinue
+    name: powershell
+- name: CL_LoadAssembly.ps1 Assembly Loading Proxy
+  description: |
+    Dot-sources the signed script CL_LoadAssembly.ps1 and calls LoadAssemblyFromPath, the signed-script
+    pattern used to load a .NET assembly. A non-existent assembly path is used so nothing is loaded. Upon
+    successful execution the function returns an error. Without the script only the command line is logged. References: https://attack.mitre.org/techniques/T1216/ ;
+    https://lolbas-project.github.io/lolbas/Scripts/Cl_loadassembly/
+  supported_platforms:
+  - windows
+  input_arguments:
+    script_path:
+      description: Path to CL_LoadAssembly.ps1
+      type: path
+      default: C:\Windows\diagnostics\system\AERO\CL_LoadAssembly.ps1
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      CL_LoadAssembly.ps1 must exist on disk at specified location (#{script_path})
+    prereq_command: |
+      if (Test-Path "#{script_path}") {exit 0} else {exit 1}
+    get_prereq_command: |
+      Write-Host "CL_LoadAssembly.ps1 is part of the Windows 10 troubleshooting packs and is missing on current Windows 11 versions. Run this test on Windows 10 or set the input argument script_path."
+  executor:
+    command: |
+      powershell.exe -Command ". #{script_path}; LoadAssemblyFromPath C:\Users\Public\T1216.dll"
+    name: powershell
+- name: UtilityFunctions.ps1 RegSnapin Proxy DLL
+  description: |
+    Dot-sources the signed script UtilityFunctions.ps1 and calls RegSnapin, the signed-script pattern used
+    to register a DLL. A non-existent DLL path is used. Upon successful execution the function returns an
+    error. Without the script only the command line is logged. References: https://attack.mitre.org/techniques/T1216/ ;
+    https://lolbas-project.github.io/lolbas/Scripts/Utilityfunctions/
+  supported_platforms:
+  - windows
+  input_arguments:
+    script_path:
+      description: Path to UtilityFunctions.ps1
+      type: path
+      default: C:\Windows\diagnostics\system\AERO\UtilityFunctions.ps1
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      UtilityFunctions.ps1 must exist on disk at specified location (#{script_path})
+    prereq_command: |
+      if (Test-Path "#{script_path}") {exit 0} else {exit 1}
+    get_prereq_command: |
+      Write-Host "UtilityFunctions.ps1 is part of the Windows 10 troubleshooting packs and is missing on current Windows 11 versions. Run this test on Windows 10 or set the input argument script_path."
+  executor:
+    command: |
+      powershell.exe -Command ". #{script_path}; RegSnapin C:\Users\Public\T1216.dll"
+    name: powershell
+- name: Remote Process Creation Command with Winrm.vbs
+  description: |
+    Runs winrm.vbs with cscript.exe to call the Create method of Win32_Process over WinRM, a way to start a process with a signed
+    Microsoft script. The target is the local host; the call fails if WinRM is not configured.
+    See https://lolbas-project.github.io/lolbas/Scripts/Winrm/
+    Upon successful execution, cscript.exe is started with the command line; with WinRM enabled the process ID of the new process is printed.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      cscript.exe //nologo C:\Windows\System32\winrm.vbs invoke Create wmicimv2/Win32_Process @{CommandLine="cmd.exe /c echo T1216"} -r:http://127.0.0.1:5985
+    name: command_prompt
+- name: Execute a Command with Pester.bat
+  description: |
+    Runs Pester.bat, the launcher of the Pester module that ships with Windows, and injects a PowerShell command into its help
+    argument. See https://lolbas-project.github.io/lolbas/Scripts/Pester/
+    Upon successful execution, PowerShell is started by Pester.bat and runs the injected command (whoami).
+  supported_platforms:
+  - windows
+  input_arguments:
+    pester_bat:
+      description: Path to Pester.bat
+      type: path
+      default: C:\Program Files\WindowsPowerShell\Modules\Pester\3.4.0\bin\Pester.bat
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      Pester.bat must exist on disk at specified location (#{pester_bat})
+    prereq_command: |
+      if (Test-Path "#{pester_bat}") {exit 0} else {exit 1}
+    get_prereq_command: |
+      Write-Host "Pester 3.4.0 ships with Windows 10 and 11. Set the input argument pester_bat to the Pester.bat of an installed Pester version."
+  executor:
+    command: |
+      call "#{pester_bat}" /help "$null; whoami"
+    name: command_prompt
