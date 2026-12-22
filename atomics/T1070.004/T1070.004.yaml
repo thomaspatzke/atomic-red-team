@@ -226,3 +226,116 @@ atomic_tests:
       rd /s /q %systemdrive%\$RECYCLE.BIN
     name: command_prompt
     elevation_required: true
+- name: Greedy Deletion of Executable Files via Del Wildcard
+  description: |
+    Deletes all files of an executable type in a directory with a del wildcard (del *.dll), the
+    clean-up pattern used by malware to remove its dropped components.
+    Upon successful execution the staged .dll files are removed.
+    References: https://attack.mitre.org/techniques/T1070/004/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      mkdir "%TEMP%\AtomicJunk" >nul 2>&1
+      copy nul "%TEMP%\AtomicJunk\a.dll" >nul & copy nul "%TEMP%\AtomicJunk\b.dll" >nul
+      del /q "%TEMP%\AtomicJunk\*.dll"
+    cleanup_command: |
+      rmdir /s /q "%TEMP%\AtomicJunk" >nul 2>&1
+    name: command_prompt
+- name: Delayed File Copy via Ping and Copy Command Chain
+  description: |
+    Chains ping (used purely as a sleep) with a forced copy in one command line, a timing/evasion
+    pattern seen in loaders that stage a file after a short delay.
+    Upon successful execution the file is copied after the ping delay.
+    References: https://attack.mitre.org/techniques/T1070/004/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      copy nul "%TEMP%\atomic_src.txt" >nul
+      ping -n 3 127.0.0.1 >nul & copy /y "%TEMP%\atomic_src.txt" "%TEMP%\atomic_dst.txt" >nul
+    cleanup_command: |
+      del "%TEMP%\atomic_src.txt" "%TEMP%\atomic_dst.txt" >nul 2>&1
+    name: command_prompt
+- name: Delayed Self-Deletion via Ping and Del Command Chain
+  description: |
+    Chains ping (as a delay) with a forced, quiet del, the self-deletion pattern many droppers use
+    to remove themselves after running.
+    Upon successful execution the staged file is deleted after the ping delay.
+    References: https://attack.mitre.org/techniques/T1070/004/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      copy nul "%TEMP%\atomic_del.txt" >nul
+      ping -n 3 127.0.0.1 > Nul & del /f /q "%TEMP%\atomic_del.txt"
+    cleanup_command: |
+      del "%TEMP%\atomic_del.txt" >nul 2>&1
+    name: command_prompt
+- name: Execution Delay via Choice.exe Timeout
+  description: |
+    Uses choice.exe with an auto-selected default and a timeout as a sleep primitive, a built-in
+    alternative to timeout/ping used to delay execution and evade sandboxes (T1497.003).
+    Upon successful execution choice waits 3 seconds then auto-selects the default.
+    References: https://attack.mitre.org/techniques/T1497/003/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      choice /C Y /N /D Y /T 3
+    name: command_prompt
+- name: Execution Delay via Ping to Address Zero
+  description: |
+    Runs "ping 0", which resolves to the local host, as a sleep primitive - a delay/evasion trick
+    that avoids the more obvious "ping 127.0.0.1" or timeout (T1497.003).
+    Upon successful execution ping replies from the local address.
+    References: https://attack.mitre.org/techniques/T1497/003/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      ping 0 -n 2
+    name: command_prompt
+- name: Delete Stored Credentials via Cmdkey
+  description: |
+    Adds then deletes a stored Terminal Server credential with cmdkey.exe. Deleting cached
+    credentials with cmdkey is used to remove traces of lateral movement (also T1555).
+    Upon successful execution cmdkey prints "CMDKEY: Credential deleted successfully.".
+    References: https://attack.mitre.org/techniques/T1070/004/ ; https://lolbas-project.github.io/lolbas/Binaries/Cmdkey/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      cmdkey /add:TERMSRV/atomic.local /user:atomic /pass:atomic
+      cmdkey /delete:TERMSRV/atomic.local
+    name: command_prompt
+- name: Unhide RDP Connection Artifacts via Attrib
+  description: |
+    Clears the hidden and system attributes from a staged Default.rdp file with attrib, the step that
+    precedes tampering with or deleting RDP client artifacts (also T1222.001). A copy in %TEMP% is used so
+    the real user Default.rdp is never touched.
+    Upon successful execution the file's hidden/system attributes are removed.
+    References: https://attack.mitre.org/techniques/T1070/004/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      mkdir "%TEMP%\AtomicRDP" >nul 2>&1
+      copy nul "%TEMP%\AtomicRDP\Default.rdp" >nul & attrib +h +s "%TEMP%\AtomicRDP\Default.rdp"
+      attrib -h -s "%TEMP%\AtomicRDP\Default.rdp"
+    cleanup_command: |
+      attrib -h -s "%TEMP%\AtomicRDP\Default.rdp" >nul 2>&1 & rmdir /s /q "%TEMP%\AtomicRDP" >nul 2>&1
+    name: command_prompt
+- name: Delete Jump List Files via Command Line
+  description: |
+    Deletes a Jump List file from the Recent\AutomaticDestinations folder with del. Jump Lists
+    record recently opened files and are cleared by attackers to destroy evidence of file access.
+    Upon successful execution the staged Jump List file is removed.
+    References: https://attack.mitre.org/techniques/T1070/004/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      copy nul "%APPDATA%\Microsoft\Windows\Recent\AutomaticDestinations\atomic.automaticDestinations-ms" >nul 2>&1
+      del /q "%APPDATA%\Microsoft\Windows\Recent\AutomaticDestinations\atomic.automaticDestinations-ms"
+    name: command_prompt

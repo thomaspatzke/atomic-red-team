@@ -415,4 +415,145 @@ atomic_tests:
     command: wlrmdr.exe -s 3600 -f 0 -t _ -m _ -a 11 -u "#{payload_path}"
     name: powershell
     elevation_required: false
-  
+- name: Rundll32 Explicitly Calling DllRegisterServer From a System Path
+  description: |
+    Invokes rundll32.exe against a DLL located in a world-writable folder with the DllRegisterServer export named
+    explicitly. The named DLL does not exist, so nothing is loaded; the flagged command line is still emitted.
+    Upon successful execution rundll32 returns a "module could not be found" error. References:
+    https://attack.mitre.org/techniques/T1218/011/ ; https://lolbas-project.github.io/lolbas/Binaries/Rundll32/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      rundll32.exe C:\Users\Public\doesnotexist_T1218.dll,DllRegisterServer
+    name: command_prompt
+- name: Unregmp2.exe Proxy Execution via HideWMP Switch
+  description: |
+    Runs the Windows Media Player setup helper unregmp2.exe with the /HideWMP switch, a documented proxy-
+    execution LOLBin behaviour. Upon successful execution the process exits silently. References:
+    https://attack.mitre.org/techniques/T1218/ ; https://lolbas-project.github.io/lolbas/Binaries/Unregmp2/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      unregmp2.exe /HideWMP
+    name: command_prompt
+- name: Verclsid.exe COM Object Instantiation
+  description: |
+    Uses verclsid.exe with the /S /C {CLSID} /I {IID} syntax to instantiate a COM object. A null CLSID/IID
+    is used so no real object is created. Upon successful execution the process exits. References:
+    https://attack.mitre.org/techniques/T1218/ ; https://lolbas-project.github.io/lolbas/Binaries/Verclsid/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      "C:\Windows\System32\verclsid.exe" /S /C {00000000-0000-0000-0000-000000000000} /I {00000000-0000-0000-0000-000000000000}
+    name: command_prompt
+- name: Xwizard.exe RunWizard COM Object Execution
+  description: |
+    Executes xwizard.exe RunWizard with a GUID, the pattern used to proxy-execute a COM object. A null GUID
+    is used so nothing meaningful is instantiated. Upon successful execution the process exits. References:
+    https://attack.mitre.org/techniques/T1218/ ; https://lolbas-project.github.io/lolbas/Binaries/Xwizard/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      xwizard.exe RunWizard {00000000-0000-0000-0000-000000000001}
+    name: command_prompt
+- name: OpenWith.exe Executes a Specified Binary
+  description: |
+    Runs OpenWith.exe with the /c switch to launch another binary. A non-existent target is used so no
+    child process starts. Upon successful execution OpenWith exits. References:
+    https://attack.mitre.org/techniques/T1218/ ; https://lolbas-project.github.io/lolbas/Binaries/OpenWith/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      OpenWith.exe /c C:\Windows\System32\doesnotexist_T1218.exe
+    name: command_prompt
+- name: CertOC.exe Loads a DLL via the LoadDLL Switch
+  description: |
+    Invokes certoc.exe with -LoadDLL pointing at a DLL in a world-writable folder (C:\Users\Public). The
+    named DLL does not exist so nothing is loaded; the flagged command line is still emitted. Upon successful
+    execution certoc returns an error. References: https://attack.mitre.org/techniques/T1218/ ;
+    https://lolbas-project.github.io/lolbas/Binaries/Certoc/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      certoc.exe -LoadDLL C:\Users\Public\T1218.dll
+    name: command_prompt
+- name: Certutil.exe syncWithWU to a UNC Path (NTLM Coercion Pattern)
+  description: |
+    Runs certutil.exe -syncWithWU against a loopback UNC path. This reproduces the command-line pattern used
+    to coerce NTLM authentication to a remote host; loopback (127.0.0.1) is used so no external host is
+    contacted. Upon successful execution certutil returns an error. References:
+    https://attack.mitre.org/techniques/T1218/ ; https://lolbas-project.github.io/lolbas/Binaries/Certutil/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      certutil.exe -syncWithWU \\127.0.0.1\share
+    name: command_prompt
+- name: SyncAppvPublishingServer.exe Runs Inline PowerShell
+  description: |
+    Uses SyncAppvPublishingServer.exe with the "n; <powershell>" syntax that proxy-executes PowerShell. A
+    no-op (Start-Sleep 0) is used as the payload. Upon successful execution the process exits. References:
+    https://attack.mitre.org/techniques/T1218/ ;
+    https://lolbas-project.github.io/lolbas/Binaries/Syncappvpublishingserver/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      SyncAppvPublishingServer.exe "n; Start-Sleep -Seconds 0"
+    name: command_prompt
+- name: SSH.exe Local Command Execution via ProxyCommand
+  description: |
+    Runs the built-in OpenSSH client with -o ProxyCommand and -o PermitLocalCommand=yes, the LOLBin pattern
+    that executes a local command during connection setup. A harmless command (whoami) is used and the target
+    host does not resolve. Upon successful execution ssh fails to connect after running the local command.
+    References: https://attack.mitre.org/techniques/T1218/ ; https://lolbas-project.github.io/lolbas/Binaries/Ssh/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      ssh.exe -o ProxyCommand=whoami -o PermitLocalCommand=yes nonexistent.invalid
+    name: command_prompt
+- name: SFTP.exe Local Command Execution via -D Switch
+  description: |
+    Runs the built-in OpenSSH sftp client with the -D switch, which executes a specified local sftp-server
+    binary. A non-existent target is used. Upon successful execution sftp returns an error. References:
+    https://attack.mitre.org/techniques/T1218/ ; https://lolbas-project.github.io/lolbas/Binaries/Sftp/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      sftp.exe -D C:\Windows\System32\doesnotexist_T1218.exe
+    name: command_prompt
+- name: InstallUtil.exe With a URL on the Command Line
+  description: |
+    Invokes the .NET InstallUtil.exe with an http:// URL argument, the command-line shape flagged as a
+    download/proxy-execution attempt. A loopback URL is used so nothing is fetched. Upon successful execution
+    InstallUtil returns a usage/error message. References: https://attack.mitre.org/techniques/T1218/004/ ;
+    https://lolbas-project.github.io/lolbas/Binaries/Installutil/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      C:\Windows\Microsoft.NET\Framework64\v4.0.30319\InstallUtil.exe /LogToConsole=false http://127.0.0.1/T1218
+    name: command_prompt
+- name: Register_App.vbs Proxy Execution via cscript
+  description: |
+    Runs cscript against a register_app.vbs script with the -register switch, the LOLScript proxy-execution
+    pattern. A harmless staged script (which just exits) is used and removed in cleanup. Upon successful
+    execution cscript runs the script and exits. References: https://attack.mitre.org/techniques/T1218/ ;
+    https://lolbas-project.github.io/lolbas/Scripts/Register_app/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      echo WScript.Quit(0) > C:\Users\Public\register_app.vbs
+      cscript //nologo C:\Users\Public\register_app.vbs -register foo
+    cleanup_command: |
+      del C:\Users\Public\register_app.vbs >nul 2>&1
+    name: command_prompt

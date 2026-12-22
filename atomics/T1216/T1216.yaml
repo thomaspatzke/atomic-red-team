@@ -19,3 +19,55 @@ atomic_tests:
     cleanup_command: |
       set comspec=%windir%\System32\cmd.exe
     name: command_prompt
+- name: CL_Invocation.ps1 SyncInvoke Proxy Execution
+  description: |
+    Dot-sources the signed Microsoft diagnostic script CL_Invocation.ps1 and calls its SyncInvoke function to
+    proxy-execute a program (here the benign whoami). Upon successful execution whoami runs via the signed
+    script. References: https://attack.mitre.org/techniques/T1216/ ;
+    https://lolbas-project.github.io/lolbas/Scripts/Cl_invocation/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      powershell.exe -Command ". C:\Windows\diagnostics\system\AERO\CL_Invocation.ps1; SyncInvoke whoami.exe"
+    name: powershell
+- name: CL_Mutexverifiers.ps1 runAfterCancelProcess Proxy Execution
+  description: |
+    Reproduces the command line that the signed script CL_Mutexverifiers.ps1 uses to relaunch PowerShell
+    (-nologo -windowstyle minimized -file <temp script>). A harmless staged script in %TEMP% is used and
+    removed in cleanup. Upon successful execution the staged script runs and exits. References:
+    https://attack.mitre.org/techniques/T1216/ ;
+    https://lolbas-project.github.io/lolbas/Scripts/Cl_mutexverifiers/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      echo exit 0 > %TEMP%\atomicT1216.ps1
+      powershell.exe -nologo -windowstyle minimized -file C:\Users\labuser\AppData\Local\Temp\atomicT1216.ps1
+    cleanup_command: |
+      del %TEMP%\atomicT1216.ps1 >nul 2>&1
+    name: powershell
+- name: CL_LoadAssembly.ps1 Assembly Loading Proxy
+  description: |
+    Dot-sources the signed script CL_LoadAssembly.ps1 and calls LoadAssemblyFromPath, the signed-script
+    pattern used to load a .NET assembly. A non-existent assembly path is used so nothing is loaded. Upon
+    successful execution the function returns an error. References: https://attack.mitre.org/techniques/T1216/ ;
+    https://lolbas-project.github.io/lolbas/Scripts/Cl_loadassembly/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      powershell.exe -Command ". C:\Windows\diagnostics\system\WindowsMediaPlayerConfiguration\CL_LoadAssembly.ps1; LoadAssemblyFromPath C:\Users\Public\T1216.dll"
+    name: powershell
+- name: UtilityFunctions.ps1 RegSnapin Proxy DLL
+  description: |
+    Dot-sources the signed script UtilityFunctions.ps1 and calls RegSnapin, the signed-script pattern used
+    to register a DLL. A non-existent DLL path is used. Upon successful execution the function returns an
+    error. References: https://attack.mitre.org/techniques/T1216/ ;
+    https://lolbas-project.github.io/lolbas/Scripts/Utilityfunctions/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      powershell.exe -Command ". C:\Windows\diagnostics\system\AERO\UtilityFunctions.ps1; RegSnapin C:\Users\Public\T1216.dll"
+    name: powershell

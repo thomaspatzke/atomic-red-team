@@ -106,4 +106,25 @@ atomic_tests:
       [System.Windows.Forms.SendKeys]::SendWait('^v')
       Start-Sleep -Milliseconds 500
       [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
-  
+- name: Rundll32.exe Executed Without Command-Line Parameters
+  description: |
+    Runs rundll32.exe (by full path, no DLL or arguments), an anomaly used to spawn a trusted process host
+    with no visible workload. Upon successful execution rundll32 exits immediately. References:
+    https://attack.mitre.org/techniques/T1202/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      C:\Windows\System32\rundll32.exe
+    name: command_prompt
+- name: Splwow64.exe Executed Without Parameters
+  description: |
+    Runs splwow64.exe (the print-driver host) with no parameters, a pattern abused for indirect execution /
+    clipboard-based code injection. Upon successful execution the process exits. References:
+    https://attack.mitre.org/techniques/T1202/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      splwow64.exe
+    name: command_prompt

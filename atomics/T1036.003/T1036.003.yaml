@@ -161,3 +161,61 @@ atomic_tests:
       del C:\lsm.exe >nul 2>&1
     name: command_prompt
     elevation_required: true
+- name: Renamed Schtasks.exe Execution
+  description: |
+    Copies schtasks.exe to a renamed file and runs it. The copy keeps schtasks.exe as its PE
+    OriginalFileName, so renaming it is a masquerading attempt that defenders detect by comparing the
+    OriginalFileName against the on-disk image name.
+    Upon successful execution the renamed binary lists scheduled tasks.
+    References: https://attack.mitre.org/techniques/T1036/003/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      copy "%windir%\System32\schtasks.exe" "%TEMP%\AtomicT1036sch.exe" >nul
+      "%TEMP%\AtomicT1036sch.exe" /query >nul
+    cleanup_command: |
+      del "%TEMP%\AtomicT1036sch.exe" >nul 2>&1
+    name: command_prompt
+- name: Renamed Makecab.exe Execution
+  description: |
+    Copies makecab.exe to a renamed file and runs it. makecab/expand/extrac32 are compression
+    LOLBins; renaming one keeps its PE OriginalFileName, which is how the masquerade is detected.
+    Upon successful execution the renamed binary prints makecab usage.
+    References: https://attack.mitre.org/techniques/T1036/003/ ; https://lolbas-project.github.io/lolbas/Binaries/Makecab/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      copy "%windir%\System32\makecab.exe" "%TEMP%\AtomicT1036mc.exe" >nul
+      "%TEMP%\AtomicT1036mc.exe" /? >nul
+    cleanup_command: |
+      del "%TEMP%\AtomicT1036mc.exe" >nul 2>&1
+    name: command_prompt
+- name: Create a File With a Homoglyph (Cyrillic Lookalike) Name
+  description: |
+    Creates a file whose name begins with the Cyrillic capital A (U+0410), a homoglyph of the Latin
+    A. Lookalike Unicode characters are used to disguise malicious file names as trusted ones (T1036.003).
+    Upon successful execution a file named with a leading Cyrillic character is created in %TEMP%.
+    References: https://attack.mitre.org/techniques/T1036/003/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      powershell -Command "$n=[char]0x0410 + 'tomicT1036.txt'; New-Item -Path $env:TEMP -Name $n -ItemType File -Force | Out-Null"
+    cleanup_command: |
+      powershell -Command "Remove-Item -Path (Join-Path $env:TEMP ([char]0x0410 + 'tomicT1036.txt')) -Force -ErrorAction SilentlyContinue"
+    name: command_prompt
+- name: Execute a Command Line Containing a Homoglyph (Cyrillic Lookalike)
+  description: |
+    Spawns a process whose command line contains the Cyrillic capital A (U+0410), a homoglyph of the
+    Latin A. Lookalike Unicode characters on the command line are used to evade string-based detection
+    and disguise commands (T1036.003).
+    Upon successful execution a hidden cmd runs an echo whose argument starts with a Cyrillic character.
+    References: https://attack.mitre.org/techniques/T1036/003/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      powershell -Command "Start-Process -FilePath $env:ComSpec -ArgumentList '/c',('echo ' + [char]0x0410 + 'tomicT1036') -WindowStyle Hidden"
+    name: command_prompt

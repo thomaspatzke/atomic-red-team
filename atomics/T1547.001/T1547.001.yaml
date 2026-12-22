@@ -478,3 +478,73 @@ atomic_tests:
         Remove-Item -Path "#{backdoor_dll}" -Force -ErrorAction SilentlyContinue
         Remove-Item -Path "$env:TEMP\backdoor_dll_installed_by_atomic" -Force
       }
+- name: Store a Script Interpreter Payload in the Registry
+  description: |
+    Writes a value under CurrentVersion whose data is an inline script-interpreter payload
+    (vbscript:/CreateObject). Malware stages fileless script payloads in the registry for a loader to read.
+    Upon successful execution reg.exe prints "The operation completed successfully.".
+    References: https://attack.mitre.org/techniques/T1547/001/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings" /v AtomicPayload /t REG_SZ /d "vbscript:CreateObject("Wscript.Shell")" /f
+    cleanup_command: |
+      reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings" /v AtomicPayload /f >nul 2>&1
+    name: command_prompt
+- name: Logon Script Persistence via System Scripts Policy Key
+  description: |
+    Registers a logon script under the System\Scripts policy key, a Group-Policy-style autostart
+    location abused for persistence.
+    Upon successful execution reg.exe prints "The operation completed successfully.".
+    References: https://attack.mitre.org/techniques/T1547/001/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKCU\Software\Policies\Microsoft\Windows\System\Scripts\Logon\0\0" /v Script /t REG_SZ /d "C:\Users\Public\atomicT1547.vbs" /f
+    cleanup_command: |
+      reg delete "HKCU\Software\Policies\Microsoft\Windows\System\Scripts\Logon\0\0" /v Script /f >nul 2>&1
+    name: command_prompt
+- name: Internet Explorer Toolbar Autorun Key Modification
+  description: |
+    Adds an entry under the Internet Explorer Toolbar key. Browser helper/toolbar autorun keys are an
+    older but still-detected persistence location.
+    Upon successful execution reg.exe prints "The operation completed successfully.".
+    References: https://attack.mitre.org/techniques/T1547/001/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKCU\Software\Microsoft\Internet Explorer\Toolbar" /v {00000000-0000-0000-0000-0000000ATOMIC} /t REG_SZ /d "AtomicT1547" /f
+    cleanup_command: |
+      reg delete "HKCU\Software\Microsoft\Internet Explorer\Toolbar" /v {00000000-0000-0000-0000-0000000ATOMIC} /f >nul 2>&1
+    name: command_prompt
+- name: Narrator Feedback-Hub COM Command Persistence
+  description: |
+    Sets the default value of the Narrator Feedback-Hub AppX shell\open\command key, the registry
+    footprint of the "Narrator" accessibility persistence/UAC-bypass technique.
+    Upon successful execution reg.exe prints "The operation completed successfully.".
+    References: https://attack.mitre.org/techniques/T1547/001/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKCU\Software\Classes\AppXypsaf9f1qserqevf0sws76dx4k9a5206\Shell\open\command" /ve /t REG_SZ /d "cmd.exe" /f
+    cleanup_command: |
+      reg delete "HKCU\Software\Classes\AppXypsaf9f1qserqevf0sws76dx4k9a5206\Shell\open\command" /ve /f >nul 2>&1
+    name: command_prompt
+- name: Store PowerShell Crypto Class Payload in Shell Command Key
+  description: |
+    Writes a shell\open\command default value containing a PowerShell payload that references the
+    .NET Cryptography namespace - the pattern left by a registry-stored, encrypted PowerShell stager.
+    Upon successful execution reg.exe prints "The operation completed successfully.".
+    References: https://attack.mitre.org/techniques/T1547/001/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKCU\Software\Classes\atomicfile\Shell\Open\Command" /ve /t REG_SZ /d "powershell -c [System.Security.Cryptography.AesCryptoServiceProvider]::new()" /f
+    cleanup_command: |
+      reg delete "HKCU\Software\Classes\atomicfile\Shell\Open\Command" /ve /f >nul 2>&1
+    name: command_prompt

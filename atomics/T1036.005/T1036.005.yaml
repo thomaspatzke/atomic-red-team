@@ -152,3 +152,34 @@ atomic_tests:
       & $target os get Caption,Version
     cleanup_command: |
       Remove-Item -Recurse -Force "#{temp_dir}" -ErrorAction SilentlyContinue
+- name: Execute a Program From a User Media Folder
+  description: |
+    Copies a program into the user's Music folder and runs it. Execution from media folders
+    (Music/Pictures/Videos) is unusual and used to blend in with user data (T1036.005).
+    Upon successful execution the program (hostname.exe) runs from the Music folder.
+    References: https://attack.mitre.org/techniques/T1036/005/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      if not exist "%USERPROFILE%\Music" mkdir "%USERPROFILE%\Music"
+      copy "%windir%\System32\hostname.exe" "%USERPROFILE%\Music\AtomicT1036.exe" >nul
+      "%USERPROFILE%\Music\AtomicT1036.exe"
+    cleanup_command: |
+      del "%USERPROFILE%\Music\AtomicT1036.exe" >nul 2>&1
+    name: command_prompt
+- name: Spawn a Child Process From an Executable in the Public Folder
+  description: |
+    Copies cmd.exe into C:\Users\Public and uses it to spawn a child process. A process whose
+    parent lives directly in the Public folder is a masquerading/staging indicator (T1036.005).
+    Upon successful execution the renamed cmd in Public runs whoami.
+    References: https://attack.mitre.org/techniques/T1036/005/
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      copy "%windir%\System32\cmd.exe" "%PUBLIC%\AtomicT1036.exe" >nul
+      "%PUBLIC%\AtomicT1036.exe" /c whoami
+    cleanup_command: |
+      del "%PUBLIC%\AtomicT1036.exe" >nul 2>&1
+    name: command_prompt
