@@ -218,3 +218,22 @@ atomic_tests:
       set-servicebinarypath -name "#{service_name}" -path "#{original_bin_path}" -erroraction silentlycontinue | out-null
     name: powershell
     elevation_required: true      
+- name: Create a Service with an ADMIN$ Share Binary Path (Cobalt Strike Style)
+  description: |
+    Creates a service whose binary path points to an executable with a random looking name on the ADMIN$ share, the pattern left by
+    the psexec style lateral movement of Cobalt Strike and similar tools. The executable does not exist and the service is not started.
+    Upon successful execution, sc.exe reports "[SC] CreateService SUCCESS".
+  supported_platforms:
+  - windows
+  input_arguments:
+    service_name:
+      description: Name of the service to create
+      type: string
+      default: T1543003AdminShare
+  executor:
+    command: |
+      sc.exe create #{service_name} binPath= "\\127.0.0.1\ADMIN$\a1b2c3d.exe" start= demand
+    cleanup_command: |
+      sc.exe delete #{service_name} >nul 2>&1
+    name: command_prompt
+    elevation_required: true

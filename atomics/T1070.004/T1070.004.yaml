@@ -226,3 +226,45 @@ atomic_tests:
       rd /s /q %systemdrive%\$RECYCLE.BIN
     name: command_prompt
     elevation_required: true
+- name: Delete All Executables in a Folder with a Wildcard Del
+  description: |
+    Creates a folder with three dummy files and deletes all files with the extension .exe in it with one wildcard del command.
+    Adversaries remove their tools this way at the end of an operation.
+    Upon successful execution, the dummy .exe files are deleted.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      mkdir "%TEMP%\T1070.004_greedy" 2>nul
+      echo T1070.004 > "%TEMP%\T1070.004_greedy\tool1.exe"
+      echo T1070.004 > "%TEMP%\T1070.004_greedy\tool2.exe"
+      del /f /q %TEMP%\T1070.004_greedy\*.exe
+    cleanup_command: |
+      rmdir /s /q "%TEMP%\T1070.004_greedy" >nul 2>&1
+    name: command_prompt
+- name: Delayed File Deletion with Ping and Del
+  description: |
+    Waits with a ping to the local host and then deletes a file in the same command line, the usual way for malware to delete
+    its own executable after it has exited.
+    Upon successful execution, the file %TEMP%\T1070.004_selfdelete.txt is deleted after about one second.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      echo T1070.004 > "%TEMP%\T1070.004_selfdelete.txt"
+      ping -n 2 127.0.0.1 > Nul & del /f /q "%TEMP%\T1070.004_selfdelete.txt"
+    name: command_prompt
+- name: Delayed File Copy with Ping and Copy
+  description: |
+    Waits with a ping to the local host and then overwrites a file with the copy command in the same command line. Malware uses
+    this to replace or move its own executable after it has exited.
+    Upon successful execution, cmd.exe prints "1 file(s) copied."
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      echo T1070.004 > "%TEMP%\T1070.004_copy_source.txt"
+      ping -n 2 127.0.0.1 > nul & copy /y "%TEMP%\T1070.004_copy_source.txt" "%TEMP%\T1070.004_copy_target.txt"
+    cleanup_command: |
+      del /f /q "%TEMP%\T1070.004_copy_source.txt" "%TEMP%\T1070.004_copy_target.txt" >nul 2>&1
+    name: command_prompt

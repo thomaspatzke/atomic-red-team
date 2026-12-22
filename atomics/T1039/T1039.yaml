@@ -85,3 +85,18 @@ atomic_tests:
       Remove-Item -Path "$Env:TEMP\#{local_file}"
     name: powershell
     elevation_required: true
+- name: Copy a Memory Dump File from a Network Share with Cmd.exe
+  description: |
+    Creates a file with the extension .dmp and copies it with the copy command of cmd.exe from the administrative share of the
+    local host. Adversaries dump process memory on a remote system and fetch the dump file over SMB.
+    Upon successful execution, cmd.exe prints "1 file(s) copied."
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      echo T1039 > "C:\Users\Public\T1039_memory.dmp"
+      copy /y \\127.0.0.1\C$\Users\Public\T1039_memory.dmp "%TEMP%\T1039_memory_copy.dmp"
+    cleanup_command: |
+      del /f /q "C:\Users\Public\T1039_memory.dmp" "%TEMP%\T1039_memory_copy.dmp" >nul 2>&1
+    name: command_prompt
+    elevation_required: true

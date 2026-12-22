@@ -31,3 +31,25 @@ atomic_tests:
       del %SystemRoot%\System32\evilscreensaver.scr
     name: command_prompt
     elevation_required: true
+- name: Set a Screensaver Executable using Reg.exe
+  description: |
+    Sets the SCRNSAVE.EXE value of the current user with reg.exe so that a chosen .scr file runs when the screensaver starts.
+    The Desktop key is exported to %TEMP%\T1546.002_desktop_backup.reg first; the cleanup command removes the value and imports
+    the backup again.
+    Upon successful execution, reg.exe reports "The operation completed successfully."
+  supported_platforms:
+  - windows
+  input_arguments:
+    scr_path:
+      description: Screensaver file to register
+      type: path
+      default: C:\Windows\System32\scrnsave.scr
+  executor:
+    command: |
+      reg export "HKCU\Control Panel\Desktop" "%TEMP%\T1546.002_desktop_backup.reg" /y
+      reg add "HKCU\Control Panel\Desktop" /v SCRNSAVE.EXE /t REG_SZ /d "#{scr_path}" /f
+    cleanup_command: |
+      reg delete "HKCU\Control Panel\Desktop" /v SCRNSAVE.EXE /f >nul 2>&1
+      reg import "%TEMP%\T1546.002_desktop_backup.reg" >nul 2>&1
+      del /f /q "%TEMP%\T1546.002_desktop_backup.reg" >nul 2>&1
+    name: command_prompt

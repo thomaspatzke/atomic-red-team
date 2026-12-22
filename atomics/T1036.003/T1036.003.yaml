@@ -161,3 +161,44 @@ atomic_tests:
       del C:\lsm.exe >nul 2>&1
     name: command_prompt
     elevation_required: true
+- name: Run a Renamed Copy of Schtasks.exe
+  description: |
+    Copies schtasks.exe to the Temp folder under another name and queries a scheduled task with the copy. Renaming system tools is
+    a simple way around detections that look for the file name.
+    Upon successful execution, the details of the task ScheduledDefrag are printed (or an error message if the language resources of
+    the copy cannot be loaded; the process is started in both cases).
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      copy /y %SystemRoot%\System32\schtasks.exe "%TEMP%\T1036.003_taskhelper.exe" >nul
+      "%TEMP%\T1036.003_taskhelper.exe" /query /fo list /tn "\Microsoft\Windows\Defrag\ScheduledDefrag"
+    cleanup_command: |
+      del /f /q "%TEMP%\T1036.003_taskhelper.exe" >nul 2>&1
+    name: command_prompt
+- name: Run a Renamed Copy of Curl.exe
+  description: |
+    Copies curl.exe to the Temp folder under another name and runs the copy.
+    Upon successful execution, the version information of curl is printed.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      copy /y %SystemRoot%\System32\curl.exe "%TEMP%\T1036.003_updater.exe" >nul
+      "%TEMP%\T1036.003_updater.exe" --version
+    cleanup_command: |
+      del /f /q "%TEMP%\T1036.003_updater.exe" >nul 2>&1
+    name: command_prompt
+- name: Run a Renamed Copy of Whoami.exe
+  description: |
+    Copies whoami.exe to the Temp folder under another name and runs the copy.
+    Upon successful execution, the name of the current user is printed.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      copy /y %SystemRoot%\System32\whoami.exe "%TEMP%\T1036.003_who.exe" >nul
+      "%TEMP%\T1036.003_who.exe"
+    cleanup_command: |
+      del /f /q "%TEMP%\T1036.003_who.exe" >nul 2>&1
+    name: command_prompt

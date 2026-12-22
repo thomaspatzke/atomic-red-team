@@ -55,3 +55,32 @@ atomic_tests:
       Stop-Process -Name calc*
     name: powershell
     elevation_required: true
+- name: Headless Edge Browser with Remote Debugging Port
+  description: |
+    Starts Microsoft Edge without a window (--headless), with a remote debugging port and an own user data folder. Adversaries use
+    the debugging port of a headless browser to read cookies and session data of the user profile. The test uses an empty profile
+    folder, opens about:blank and stops the browser after five seconds.
+    Upon successful execution, msedge.exe runs for five seconds and listens on the local port 9222.
+  supported_platforms:
+  - windows
+  input_arguments:
+    edge_path:
+      description: Path of msedge.exe
+      type: path
+      default: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+  dependencies:
+  - description: |
+      Microsoft Edge must be installed
+    prereq_command: |
+      if (Test-Path '#{edge_path}') { exit 0 } else { exit 1 }
+    get_prereq_command: |
+      Write-Host 'Install Microsoft Edge or set edge_path to the path of msedge.exe'
+  executor:
+    command: |
+      $edge = Start-Process -FilePath '#{edge_path}' -ArgumentList '--headless', '--remote-debugging-port=9222', "--user-data-dir=$env:TEMP\T1564.003_edge", 'about:blank' -PassThru
+      Start-Sleep -Seconds 5
+      Stop-Process -Id $edge.Id -Force -ErrorAction SilentlyContinue
+    cleanup_command: |
+      Start-Sleep -Seconds 2
+      Remove-Item -Path "$env:TEMP\T1564.003_edge" -Recurse -Force -ErrorAction SilentlyContinue
+    name: powershell

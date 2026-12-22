@@ -31,3 +31,32 @@ atomic_tests:
 
     name: command_prompt
     elevation_required: true
+- name: Register a File Type whose Open Handler Runs PowerShell
+  description: |
+    Registers the new file extension .t1546atomic for the current user and sets its open command to a PowerShell command line.
+    Opening a file with this extension then runs PowerShell. The test only registers the handler, no file is opened.
+    Upon successful execution, reg.exe reports "The operation completed successfully." twice.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKCU\Software\Classes\.t1546atomic" /ve /t REG_SZ /d T1546AtomicFile /f
+      reg add "HKCU\Software\Classes\T1546AtomicFile\shell\open\command" /ve /t REG_SZ /d "powershell.exe -NoProfile -Command Write-Host T1546.001" /f
+    cleanup_command: |
+      reg delete "HKCU\Software\Classes\.t1546atomic" /f >nul 2>&1
+      reg delete "HKCU\Software\Classes\T1546AtomicFile" /f >nul 2>&1
+    name: command_prompt
+- name: Associate a New File Extension with Exefile using Assoc
+  description: |
+    Uses the cmd.exe built-in "assoc" to map the new extension .t1546exe to the file type exefile. Files with this extension are then
+    started like executables, which lets an adversary run a payload that does not look like a program.
+    Upon successful execution, cmd.exe prints ".t1546exe=exefile".
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      assoc .t1546exe=exefile
+    cleanup_command: |
+      assoc .t1546exe= >nul 2>&1
+    name: command_prompt
+    elevation_required: true

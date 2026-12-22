@@ -194,3 +194,22 @@ atomic_tests:
       Get-ChildItem -Path Cert:\ -Recurse | Where-Object { $_.Thumbprint -eq '1F3D38F280635F275BE92B87CF83E40E40458400' } | remove-item 
     name: powershell
     elevation_required: true
+- name: Install a Root Certificate from the Windows Temp Folder with Import-Certificate
+  description: |
+    Creates a self-signed certificate, exports it to C:\Windows\TEMP and installs it in the trusted root store of the computer
+    with Import-Certificate. The private key is deleted before the import, so the certificate cannot be used to sign anything.
+    Upon successful execution, the certificate "T1553.004 Atomic Test Root" is listed in Cert:\LocalMachine\Root.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      $cert = New-SelfSignedCertificate -Subject 'CN=T1553.004 Atomic Test Root' -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(2)
+      Export-Certificate -Cert $cert -FilePath C:\Windows\TEMP\T1553.004_root.cer | Out-Null
+      Remove-Item -Path ('Cert:\CurrentUser\My\' + $cert.Thumbprint) -DeleteKey
+      Import-Certificate -FilePath C:\Windows\TEMP\T1553.004_root.cer -CertStoreLocation Cert:\LocalMachine\Root
+    cleanup_command: |
+      Get-ChildItem -Path Cert:\LocalMachine\Root | Where-Object { $_.Subject -eq 'CN=T1553.004 Atomic Test Root' } | Remove-Item -ErrorAction SilentlyContinue
+      Get-ChildItem -Path Cert:\CurrentUser\My | Where-Object { $_.Subject -eq 'CN=T1553.004 Atomic Test Root' } | Remove-Item -DeleteKey -ErrorAction SilentlyContinue
+      Remove-Item -Path C:\Windows\TEMP\T1553.004_root.cer -Force -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: true

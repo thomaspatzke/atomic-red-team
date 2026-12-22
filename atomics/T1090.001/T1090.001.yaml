@@ -103,3 +103,28 @@ atomic_tests:
     cleanup_command: netsh interface portproxy delete v4tov4 listenport=#{listenport} -ErrorAction Ignore | Out-Null
     name: powershell
     elevation_required: true
+- name: Curl Transfer through a Proxy with Disabled Certificate Check
+  description: |
+    Sends a web request with curl.exe through an HTTPS proxy and turns off the certificate check for the proxy (--proxy-insecure).
+    Adversaries use this to tunnel traffic through their own proxy. Proxy and URL point to the local host.
+    Upon successful execution, curl.exe is started with the option; the request fails because no proxy listens on the local host.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      curl -s --proxy-insecure -x https://127.0.0.1:8443 http://127.0.0.1/
+    name: command_prompt
+- name: Forward a Local Port to RDP with Netsh Portproxy
+  description: |
+    Adds a port proxy rule with netsh.exe that forwards a local port to the RDP port 3389. Adversaries use port proxies to reach
+    RDP through a port that the firewall allows. The rule forwards to the local host.
+    Upon successful execution, the rule is listed by "netsh interface portproxy show all".
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      netsh interface portproxy add v4tov4 listenport=13389 listenaddress=127.0.0.1 connectport=3389 connectaddress=127.0.0.1
+    cleanup_command: |
+      netsh interface portproxy delete v4tov4 listenport=13389 listenaddress=127.0.0.1 >nul 2>&1
+    name: command_prompt
+    elevation_required: true

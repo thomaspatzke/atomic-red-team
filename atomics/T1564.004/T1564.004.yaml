@@ -140,3 +140,37 @@ atomic_tests:
     cleanup_command: |
       rmdir /S /Q #{folder_name} >nul 2>&1
     name: command_prompt
+- name: Run a DLL from an Alternate Data Stream with Rundll32
+  description: |
+    Stores a copy of advpack.dll in an alternate data stream of a text file and runs it from there with rundll32.exe.
+    The process is created through WMI so that its command line is exactly the one given. The called function (DelNodeRunDLL32)
+    gets a path that does not exist and does nothing.
+    See https://lolbas-project.github.io/lolbas/Binaries/Rundll32/
+    Upon successful execution, Invoke-CimMethod returns ReturnValue 0 and rundll32.exe loads the DLL from the stream.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      Set-Content -Path 'C:\Users\Public\T1564.004_host.txt' -Value 'T1564.004'
+      cmd.exe /c 'type C:\Windows\System32\advpack.dll > C:\Users\Public\T1564.004_host.txt:advpack.dll'
+      Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine='rundll32.exe "C:\Users\Public\T1564.004_host.txt:advpack.dll",DelNodeRunDLL32 C:\Users\Public\T1564.004_nonexistent'}
+    cleanup_command: |
+      Remove-Item 'C:\Users\Public\T1564.004_host.txt' -Force -ErrorAction SilentlyContinue
+    name: powershell
+- name: Export a Registry Key to an Alternate Data Stream with Regedit
+  description: |
+    Exports a registry key with "regedit /E" to an alternate data stream of a text file.
+    See https://lolbas-project.github.io/lolbas/Binaries/Regedit/
+    Upon successful execution, the stream "T1564.004_export.txt:export.reg" contains the exported key.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add HKCU\Software\AtomicRedTeam\T1564.004 /v marker /t REG_SZ /d export /f
+      echo T1564.004> "%TEMP%\T1564.004_export.txt"
+      regedit /E "%TEMP%\T1564.004_export.txt:export.reg" HKEY_CURRENT_USER\Software\AtomicRedTeam\T1564.004
+    cleanup_command: |
+      del /f /q "%TEMP%\T1564.004_export.txt" >nul 2>&1
+      reg delete HKCU\Software\AtomicRedTeam\T1564.004 /f >nul 2>&1
+    name: command_prompt
+    elevation_required: true

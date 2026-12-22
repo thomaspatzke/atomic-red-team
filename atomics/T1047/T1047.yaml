@@ -364,3 +364,17 @@ atomic_tests:
       Remove-Item "#{program_path}" -Force -ErrorAction Ignore
       if (Test-Path -Path "$env:TEMP\ads_created"){Remove-Item -Path "#{ads_host}" -ErrorAction Ignore} else {Remove-Item -Path "#{ads_host}" -Stream "ApplicationData" -ErrorAction Ignore}
       Remove-Item -Path "$env:TEMP\ads_created" -Force -ErrorAction Ignore
+- name: Write a Command Output File in the Style of Impacket Wmiexec
+  description: |
+    Runs a command the way Impacket wmiexec does: cmd.exe /Q /c with the output redirected to a file named "__" plus a time stamp
+    in the ADMIN$ share of the local host. See https://github.com/fortra/impacket/blob/master/examples/wmiexec.py
+    Upon successful execution, the file C:\Windows\__1700000000.1234567 contains the current directory.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      cmd.exe /Q /c cd 1> \\127.0.0.1\ADMIN$\__1700000000.1234567 2>&1
+    cleanup_command: |
+      del /f /q C:\Windows\__1700000000.1234567 >nul 2>&1
+    name: command_prompt
+    elevation_required: true

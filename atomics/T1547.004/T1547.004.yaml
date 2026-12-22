@@ -111,3 +111,31 @@ atomic_tests:
     cleanup_command: |
       Remove-ItemProperty -Path "HKLM:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon\" -Name "Userinit" -Force -ErrorAction Ignore
     name: powershell
+- name: Winlogon Mpnotify Persistence via Registry
+  description: |
+    Sets the mpnotify value of the Winlogon key. Winlogon starts the program named there during logon and passes it the credentials
+    of the user, which is used for persistence and credential theft. The program of the test does not exist.
+    Upon successful execution, reg.exe reports "The operation completed successfully."
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" /v mpnotify /t REG_SZ /d "C:\Users\Public\T1547.004_mpnotify.exe" /f
+    cleanup_command: |
+      reg delete "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" /v mpnotify /f >nul 2>&1
+    name: command_prompt
+    elevation_required: true
+- name: Winlogon Notify Logon Value Persistence via Reg.exe
+  description: |
+    Sets the value "logon" directly below the Winlogon Notify key to a DLL. Notification packages are a legacy Winlogon feature
+    that loaded the listed DLL at logon. The DLL of the test does not exist.
+    Upon successful execution, reg.exe reports "The operation completed successfully."
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Notify" /v logon /t REG_SZ /d "C:\Users\Public\T1547.004_notify.dll" /f
+    cleanup_command: |
+      reg delete "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Notify" /v logon /f >nul 2>&1
+    name: command_prompt
+    elevation_required: true

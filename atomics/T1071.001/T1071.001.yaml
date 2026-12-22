@@ -80,3 +80,14 @@ atomic_tests:
       curl -s -A "Opera/8.81 (Windows NT 6.0; U; en)" -m3 #{domain}
       curl -s -A "*<|>*" -m3 #{domain}
     name: sh
+- name: Curl Web Request with a Custom User-Agent Header
+  description: |
+    Sends a web request with curl.exe and sets the User-Agent with a header option (-H). Malware does this to blend in with browser
+    traffic or to identify itself to its server. The URL points to the local host.
+    Upon successful execution, curl.exe is started with the header option; the request fails unless a web server listens on the local host.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      curl -s -H "User-Agent: Mozilla/5.0 (Windows NT 6.1; WOW64; Trident/7.0; rv:11.0) like Gecko" http://127.0.0.1/
+    name: command_prompt

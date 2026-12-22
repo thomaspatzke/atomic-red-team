@@ -191,3 +191,19 @@ atomic_tests:
     name: command_prompt
     elevation_required: true
 
+- name: Copy a DLL to a Mock Windows Folder with a Trailing Space
+  description: |
+    Creates the folder "C:\Windows \System32" (with a space after "Windows") and copies a DLL into it. Auto-elevating programs
+    that are copied to such a mock folder pass the trusted directory check of UAC and load DLLs from there.
+    See https://medium.com/tenable-techblog/uac-bypass-by-mocking-trusted-directories-24a96675f6e
+    The test only copies the unchanged version.dll of Windows and starts nothing.
+    Upon successful execution, the file "C:\Windows \System32\version.dll" exists.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      mkdir "\\?\C:\Windows \System32"
+      copy /y C:\Windows\System32\version.dll "\\?\C:\Windows \System32\version.dll"
+    cleanup_command: |
+      rmdir /s /q "\\?\C:\Windows \" >nul 2>&1
+    name: command_prompt

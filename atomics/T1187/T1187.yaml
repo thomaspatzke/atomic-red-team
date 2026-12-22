@@ -71,3 +71,38 @@ atomic_tests:
     command: 'rpcping -s #{server_ip} -e #{custom_port} /a connect /u NTLM 1>$Null'
     name: powershell
     elevation_required: false
+- name: Forced Authentication with Certutil -syncwithWU and a UNC Path
+  description: |
+    Runs "certutil -syncwithWU" with a UNC path. Certutil connects to the given share with the credentials of the current user,
+    which an adversary can use to capture or relay the NTLM authentication. The path points to the local host.
+    See https://lolbas-project.github.io/lolbas/Binaries/Certutil/
+    Upon successful execution, certutil.exe tries to open the share and reports an error because it does not exist.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      certutil -syncwithWU \\127.0.0.1\T1187_share
+    name: command_prompt
+- name: Forced NTLM Authentication with Curl --ntlm and Empty Credentials
+  description: |
+    Sends a web request with curl.exe using NTLM authentication and an empty user name and password (-u :). Curl then authenticates
+    with the credentials of the logged-on user, which leaks the NTLM hash to the server. The URL points to the local host.
+    Upon successful execution, curl.exe is started with the options; the request fails unless a web server listens on the local host.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      curl -s --ntlm -u : http://127.0.0.1/
+    name: command_prompt
+- name: Forced Authentication to the Print Spooler Pipe with Davclnt.dll
+  description: |
+    Calls DavSetCookie of davclnt.dll with rundll32.exe and a WebDAV URL that ends in the print spooler pipe. This is the command
+    line that Windows produces when an NTLM authentication is coerced over WebDAV (for example by printer bug style attacks).
+    The URL points to the local host.
+    Upon successful execution, rundll32.exe is started with the command line and exits.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      rundll32.exe C:\windows\system32\davclnt.dll,DavSetCookie 127.0.0.1 http://127.0.0.1/print/pipe/spoolss
+    name: command_prompt

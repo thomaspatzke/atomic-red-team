@@ -177,3 +177,16 @@ atomic_tests:
     cleanup_command: 'rm "#{destination_path}/Cookies.binarycookies"'
     name: sh
     elevation_required: false
+- name: Save Session Cookies with Curl --cookie-jar
+  description: |
+    Requests a URL with curl.exe and stores the cookies of the response in a cookie jar file (-c). Adversaries use this to collect
+    session cookies for later reuse. The URL points to the local host.
+    Upon successful execution, curl.exe is started with the -c option; the request fails unless a web server listens on the local host.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      curl -s -c "%TEMP%\T1539_cookies.txt" http://127.0.0.1/
+    cleanup_command: |
+      del /f /q "%TEMP%\T1539_cookies.txt" >nul 2>&1
+    name: command_prompt

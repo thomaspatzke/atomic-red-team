@@ -358,3 +358,38 @@ atomic_tests:
     name: powershell
     elevation_required: false
   
+- name: Rundll32 Calling Advpack.dll by Obfuscated Ordinal
+  description: |
+    Calls an export of advpack.dll with rundll32.exe by ordinal and writes the ordinal with a plus sign (#+12) instead of the
+    function name. The file given as argument does not exist, so the call has no effect.
+    Upon successful execution, rundll32.exe is started with the ordinal call and exits.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      rundll32.exe advpack.dll,#+12 C:\Users\Public\T1218.011_nonexistent.ocx
+    name: command_prompt
+- name: Rundll32 Loading a DLL from a UNC Path
+  description: |
+    Loads advpack.dll with rundll32.exe through the administrative share of the local host, so that the command line and the loaded
+    image have a UNC path as they do when a DLL is run from a remote share. The called function (DelNodeRunDLL32) gets a path that
+    does not exist and does nothing.
+    Upon successful execution, rundll32.exe is started with the UNC path and exits.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      rundll32.exe \\127.0.0.1\C$\Windows\System32\advpack.dll,DelNodeRunDLL32 C:\Users\Public\T1218.011_nonexistent
+    name: command_prompt
+    elevation_required: true
+- name: Rundll32 Control_RunDLL with a Control Panel File in the Public Folder
+  description: |
+    Starts a control panel file from C:\Users\Public with "rundll32.exe shell32.dll,Control_RunDLL". The file does not exist, so
+    nothing is loaded.
+    Upon successful execution, rundll32.exe is started with the command line and exits.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      rundll32.exe shell32.dll,Control_RunDLL "C:\Users\Public\T1218.011_missing.cpl"
+    name: command_prompt

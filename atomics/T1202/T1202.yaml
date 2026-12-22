@@ -107,3 +107,17 @@ atomic_tests:
       Start-Sleep -Milliseconds 500
       [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
   
+- name: Read Content from a Shortcut File with Findstr
+  description: |
+    Searches a .lnk file with findstr.exe. Malicious shortcuts carry their payload inside the .lnk file and use findstr to cut it out
+    before running it. The test creates a text file with the extension .lnk and searches it for a marker.
+    Upon successful execution, findstr.exe prints the line with the marker.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      echo T1202_MARKER payload line > "%TEMP%\T1202_payload.lnk"
+      findstr /L "T1202_MARKER" "%TEMP%\T1202_payload.lnk"
+    cleanup_command: |
+      del /f /q "%TEMP%\T1202_payload.lnk" >nul 2>&1
+    name: command_prompt

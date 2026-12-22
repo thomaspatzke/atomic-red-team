@@ -75,3 +75,17 @@ atomic_tests:
       Remove-ItemProperty -Path HKLM:"\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\InstalledSDB" -Name "AtomicRedTeamT1546.011" -ErrorAction Ignore
     name: powershell
     elevation_required: true
+- name: Register a Shim Database from an Uncommon Location via Registry
+  description: |
+    Writes the InstalledSDB registration of an application shim database whose DatabasePath points to C:\Users\Public instead of
+    C:\Windows\AppPatch\Custom, the registry trace of a shim database installed without sdbinst.exe. The database file does not exist.
+    Upon successful execution, reg.exe reports "The operation completed successfully."
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\InstalledSDB\{9F1C2A3B-4D5E-4F60-8A7B-1C2D3E4F5A6B}" /v DatabasePath /t REG_SZ /d "C:\Users\Public\T1546.011_atomic.sdb" /f
+    cleanup_command: |
+      reg delete "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\InstalledSDB\{9F1C2A3B-4D5E-4F60-8A7B-1C2D3E4F5A6B}" /f >nul 2>&1
+    name: command_prompt
+    elevation_required: true

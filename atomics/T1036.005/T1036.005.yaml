@@ -152,3 +152,46 @@ atomic_tests:
       & $target os get Caption,Version
     cleanup_command: |
       Remove-Item -Recurse -Force "#{temp_dir}" -ErrorAction SilentlyContinue
+- name: Run a Copy of Msiexec.exe from the Temp Folder
+  description: |
+    Copies msiexec.exe to the Temp folder and runs it from there with its original name. A program with the name of a system tool
+    that runs from an unusual folder is a sign of masquerading. The package given to the copy does not exist.
+    Upon successful execution, the copy of msiexec.exe is started and exits with an error.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      copy /y %SystemRoot%\System32\msiexec.exe "%TEMP%\msiexec.exe" >nul
+      "%TEMP%\msiexec.exe" /quiet /i "%TEMP%\T1036.005_missing.msi"
+    cleanup_command: |
+      del /f /q "%TEMP%\msiexec.exe" >nul 2>&1
+    name: command_prompt
+- name: Run a Program from a Fake Recycle Bin Folder
+  description: |
+    Creates the folder C:\RECYCLER.BIN, which imitates a recycle bin folder, copies whoami.exe into it under another name and runs
+    it. Malware that spreads over removable drives hides its files in folders with such names.
+    Upon successful execution, the copied program prints the name of the current user.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      mkdir C:\RECYCLER.BIN
+      copy /y %SystemRoot%\System32\whoami.exe C:\RECYCLER.BIN\T1036_svc.exe
+      C:\RECYCLER.BIN\T1036_svc.exe
+    cleanup_command: |
+      rmdir /s /q C:\RECYCLER.BIN >nul 2>&1
+    name: command_prompt
+- name: Create an Executable Named Like the Recycle Bin Folder in the Drive Root
+  description: |
+    Copies a program to C:\$Recycle.Bin.exe. The file name imitates the hidden recycle bin folder in the root of the drive, a
+    trick that file infectors use to make users start the file.
+    Upon successful execution, the file C:\$Recycle.Bin.exe exists.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      copy /y %SystemRoot%\System32\whoami.exe "C:\$Recycle.Bin.exe"
+    cleanup_command: |
+      del /f /q "C:\$Recycle.Bin.exe" >nul 2>&1
+    name: command_prompt
+    elevation_required: true

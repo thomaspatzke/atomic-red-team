@@ -150,3 +150,17 @@ atomic_tests:
       reg delete "HKEY_CURRENT_USER\SOFTWARE\Classes\CLSID\{00000001-0000-0000-0000-0000FEEDACDC}" /f
       reg delete "HKEY_CURRENT_USER\SOFTWARE\Classes\CLSID\{97D47D56-3777-49FB-8E8F-90D7E30E1A1E}" /f
     name: powershell
+- name: Per-User COM Hijack of the HTML Help Control (hhctrl.ocx)
+  description: |
+    Registers a per-user InprocServer32 for the CLSID of the HTML Help control ({52A2AAAE-085D-4187-97EA-8C30DB990436}). Programs of
+    the user that create this COM object then load the DLL named in HKCU instead of hhctrl.ocx. The DLL of the test does not exist,
+    so HTML Help of the current user does not work between the test and its cleanup.
+    Upon successful execution, reg.exe reports "The operation completed successfully."
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKCU\Software\Classes\CLSID\{52A2AAAE-085D-4187-97EA-8C30DB990436}\InprocServer32" /ve /t REG_SZ /d "C:\Users\Public\T1546.015_hhctrl.ocx" /f
+    cleanup_command: |
+      reg delete "HKCU\Software\Classes\CLSID\{52A2AAAE-085D-4187-97EA-8C30DB990436}" /f >nul 2>&1
+    name: command_prompt

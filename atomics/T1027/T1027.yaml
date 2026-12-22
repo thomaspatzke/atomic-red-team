@@ -264,3 +264,52 @@ atomic_tests:
       taskkill /f /im CalculatorApp.exe >nul 2>nul
     name: powershell
 
+- name: PowerShell Encoded Command with XOR Operation
+  description: |
+    Starts PowerShell with a Base64 encoded command that contains a binary XOR operation with a hexadecimal key (-bxor 0x..).
+    XOR decoding loops are common in obfuscated PowerShell payloads. The script decodes a short XOR encoded text.
+    The encoded command decodes to:
+    $t = -join (32,69,68,70,67,90,69,13,72,72,75 | ForEach-Object { [char]($_ -bxor 0x2a) }); Write-Host ('T1027' + $t)
+    Upon successful execution, a child powershell.exe process is started with the Base64 encoded command.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      powershell.exe -NoProfile -enc JAB0ACAAPQAgAC0AagBvAGkAbgAgACgAMwAyACwANgA5ACwANgA4ACwANwAwACwANgA3ACwAOQAwACwANgA5ACwAMQAzACwANwAyACwANwAyACwANwA1ACAAfAAgAEYAbwByAEUAYQBjAGgALQBPAGIAagBlAGMAdAAgAHsAIABbAGMAaABhAHIAXQAoACQAXwAgAC0AYgB4AG8AcgAgADAAeAAyAGEAKQAgAH0AKQA7ACAAVwByAGkAdABlAC0ASABvAHMAdAAgACgAJwBUADEAMAAyADcAJwAgACsAIAAkAHQAKQA=
+    name: powershell
+- name: PowerShell Command Built from a Reversed String
+  description: |
+    Starts PowerShell with a command that is stored as a reversed string and is put in the right order at run time, before it is
+    passed to Invoke-Expression. The reversed string decodes to "Write-Host T1027".
+    Upon successful execution, powershell.exe prints "T1027".
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      powershell.exe -NoProfile -Command "$r = '7201T tsoH-etirW'; iex (-join $r[($r.Length - 1)..0])"
+    name: command_prompt
+- name: Invoke-Obfuscation CLIP+ Launcher
+  description: |
+    Reproduces the CLIP+ launcher of Invoke-Obfuscation: cmd.exe copies a PowerShell command to the clipboard with clip.exe, then
+    PowerShell reads the clipboard and runs its content. The command name iex is built with the format operator.
+    The test overwrites the content of the clipboard.
+    Upon successful execution, the inner powershell.exe prints "T1027 CLIP launcher".
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      cmd.exe /c 'echo Write-Host T1027 CLIP launcher| clip && powershell.exe -NoProfile -STA -Command "Add-Type -AssemblyName System.Windows.Forms; ([System.Windows.Forms.Clipboard]::GetText()) | &(''{1}{0}'' -f ''x'',''ie'')"'
+    cleanup_command: |
+      cmd.exe /c 'echo off| clip'
+    name: powershell
+- name: Invoke-Obfuscation STDIN+ Launcher with Environment Variables
+  description: |
+    Reproduces the STDIN+ launcher of Invoke-Obfuscation: cmd.exe stores a PowerShell command and a PowerShell launcher in two
+    environment variables and pipes the command into PowerShell, which runs its input ($input) with Invoke-Expression.
+    Upon successful execution, the inner powershell.exe prints "T1027 STDIN launcher".
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      cmd.exe /V:ON /c 'set T1027c=Write-Host T1027 STDIN launcher&& set T1027l=powershell.exe -NoProfile -Command $input ^^^| iex&& cmd.exe /c "echo !T1027c! | !T1027l!"'
+    name: powershell

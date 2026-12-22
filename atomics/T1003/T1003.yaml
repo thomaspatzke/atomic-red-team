@@ -175,3 +175,18 @@ atomic_tests:
     command: "rpcping -s #{server_ip} -e #{custom_port} -a privacy -u NTLM 1>$Null"
     name: powershell
     elevation_required: false
+- name: Stage a Copy of the User Registry Hive as NTUSER.DAT in ProgramData
+  description: |
+    Saves the registry hive of the current user with "reg save" to a file named NTUSER.DAT in a folder below C:\ProgramData.
+    Adversaries stage copies of user hives outside the user profile to read stored secrets offline or to prepare a hive for abuse.
+    Upon successful execution, the file C:\ProgramData\T1003_hive\NTUSER.DAT exists.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      mkdir C:\ProgramData\T1003_hive
+      reg save HKCU C:\ProgramData\T1003_hive\NTUSER.DAT /y
+    cleanup_command: |
+      rmdir /s /q C:\ProgramData\T1003_hive >nul 2>&1
+    name: command_prompt
+    elevation_required: true

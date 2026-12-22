@@ -106,3 +106,14 @@ atomic_tests:
     cleanup_command: 'rm "#{destination_path}/NoteStore.sqlite*"'
     name: sh
     elevation_required: false
+- name: Read a Local File with Curl and the file:// Scheme
+  description: |
+    Reads a local file with curl.exe by passing a file:// URL. This is a way to read or copy files with a tool that is normally
+    used for web requests.
+    Upon successful execution, the content of C:\Windows\win.ini is printed.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      curl -s file:///C:/Windows/win.ini
+    name: command_prompt

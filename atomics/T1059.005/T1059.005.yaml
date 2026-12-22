@@ -95,3 +95,37 @@ atomic_tests:
     cleanup_command: |
       Remove-Item "$env:TEMP\atomic_t1059_005_test_output.bin" -ErrorAction Ignore
     name: powershell
+- name: CScript Dropping a Script File into ProgramData
+  description: |
+    Runs a VBScript with cscript.exe that writes a second VBScript to C:\ProgramData, as script droppers do.
+    Upon successful execution, the file C:\ProgramData\T1059.005_dropped.vbs is created.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      echo Set fso = CreateObject("Scripting.FileSystemObject") > "%TEMP%\T1059.005_dropper.vbs"
+      echo Set f = fso.CreateTextFile("C:\ProgramData\T1059.005_dropped.vbs", True) >> "%TEMP%\T1059.005_dropper.vbs"
+      echo f.WriteLine "WScript.Echo 1" >> "%TEMP%\T1059.005_dropper.vbs"
+      echo f.Close >> "%TEMP%\T1059.005_dropper.vbs"
+      cscript.exe //nologo "%TEMP%\T1059.005_dropper.vbs"
+    cleanup_command: |
+      del /f /q "%TEMP%\T1059.005_dropper.vbs" "C:\ProgramData\T1059.005_dropped.vbs" >nul 2>&1
+    name: command_prompt
+- name: CScript Connecting to a Local Network Address
+  description: |
+    Runs a VBScript with cscript.exe that opens an HTTP connection to the SMB port of the local host. A script interpreter that
+    connects to addresses inside the network is typical for script based droppers and lateral movement.
+    Upon successful execution, cscript.exe opens a TCP connection to 127.0.0.1:445.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      echo On Error Resume Next > "%TEMP%\T1059.005_connect.vbs"
+      echo Set h = CreateObject("MSXML2.ServerXMLHTTP.6.0") >> "%TEMP%\T1059.005_connect.vbs"
+      echo h.setTimeouts 2000, 2000, 2000, 2000 >> "%TEMP%\T1059.005_connect.vbs"
+      echo h.Open "GET", "http://127.0.0.1:445/", False >> "%TEMP%\T1059.005_connect.vbs"
+      echo h.Send >> "%TEMP%\T1059.005_connect.vbs"
+      cscript.exe //nologo "%TEMP%\T1059.005_connect.vbs"
+    cleanup_command: |
+      del /f /q "%TEMP%\T1059.005_connect.vbs" >nul 2>&1
+    name: command_prompt

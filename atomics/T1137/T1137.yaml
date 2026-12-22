@@ -20,3 +20,31 @@ atomic_tests:
       reg delete "HKEY_CURRENT_USER\Software\Microsoft\Office\16.0\Outlook\Security" /v Level /f >nul 2>&1
       del %APPDATA%\Microsoft\Outlook\VbaProject.OTM >nul 2>&1
     name: command_prompt
+- name: Enable Outlook LoadMacroProviderOnBoot via Registry
+  description: |
+    Sets LoadMacroProviderOnBoot to 1 for Outlook 16.0. Outlook then loads the VBA engine and the project VbaProject.OTM at every
+    start, which makes a planted Outlook VBA project run without user interaction. Office does not have to be installed.
+    Upon successful execution, reg.exe reports "The operation completed successfully."
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKCU\Software\Microsoft\Office\16.0\Outlook" /v LoadMacroProviderOnBoot /t REG_DWORD /d 1 /f
+    cleanup_command: |
+      reg delete "HKCU\Software\Microsoft\Office\16.0\Outlook" /v LoadMacroProviderOnBoot /f >nul 2>&1
+    name: command_prompt
+- name: Drop a Template into the Word STARTUP Folder
+  description: |
+    Creates a .dotm file in the Word STARTUP folder of the current user. Word loads every template in this folder at start and runs
+    the macros in it. The file of the test is a text file with a .dotm extension, so Word shows an error for it if it is started
+    before the cleanup has run.
+    Upon successful execution, the file %APPDATA%\Microsoft\Word\STARTUP\T1137_startup.dotm exists.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      if not exist "%APPDATA%\Microsoft\Word\STARTUP" mkdir "%APPDATA%\Microsoft\Word\STARTUP"
+      echo T1137 > "%APPDATA%\Microsoft\Word\STARTUP\T1137_startup.dotm"
+    cleanup_command: |
+      del /f /q "%APPDATA%\Microsoft\Word\STARTUP\T1137_startup.dotm" >nul 2>&1
+    name: command_prompt

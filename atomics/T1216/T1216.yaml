@@ -19,3 +19,39 @@ atomic_tests:
     cleanup_command: |
       set comspec=%windir%\System32\cmd.exe
     name: command_prompt
+- name: Remote Process Creation Command with Winrm.vbs
+  description: |
+    Runs winrm.vbs with cscript.exe to call the Create method of Win32_Process over WinRM, a way to start a process with a signed
+    Microsoft script. The target is the local host; the call fails if WinRM is not configured.
+    See https://lolbas-project.github.io/lolbas/Scripts/Winrm/
+    Upon successful execution, cscript.exe is started with the command line; with WinRM enabled the process ID of the new process is printed.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      cscript.exe //nologo C:\Windows\System32\winrm.vbs invoke Create wmicimv2/Win32_Process @{CommandLine="cmd.exe /c echo T1216"} -r:http://127.0.0.1:5985
+    name: command_prompt
+- name: Execute a Command with Pester.bat
+  description: |
+    Runs Pester.bat, the launcher of the Pester module that ships with Windows, and injects a PowerShell command into its help
+    argument. See https://lolbas-project.github.io/lolbas/Scripts/Pester/
+    Upon successful execution, PowerShell is started by Pester.bat and runs the injected command (whoami).
+  supported_platforms:
+  - windows
+  input_arguments:
+    pester_bat:
+      description: Path to Pester.bat
+      type: path
+      default: C:\Program Files\WindowsPowerShell\Modules\Pester\3.4.0\bin\Pester.bat
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      Pester.bat must exist on disk at specified location (#{pester_bat})
+    prereq_command: |
+      if (Test-Path "#{pester_bat}") {exit 0} else {exit 1}
+    get_prereq_command: |
+      Write-Host "Pester 3.4.0 ships with Windows 10 and 11. Set the input argument pester_bat to the Pester.bat of an installed Pester version."
+  executor:
+    command: |
+      "#{pester_bat}" /help "$null; whoami"
+    name: command_prompt

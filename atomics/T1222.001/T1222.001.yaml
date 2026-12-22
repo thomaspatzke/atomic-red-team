@@ -165,3 +165,22 @@ atomic_tests:
     command: '"C:\Program Files (x86)\Windows Resource Kits\Tools\subinacl.exe"'
     name: command_prompt
     elevation_required: true
+- name: Grant Everyone Full Control on a Folder Below C:\Windows with Set-Acl
+  description: |
+    Creates a test folder below C:\Windows\Temp and uses Set-Acl to grant full control to Everyone (SID S-1-1-0). Adversaries
+    weaken the permissions of folders below the Windows folder to plant or replace files there.
+    Upon successful execution, the access control list of the test folder contains a full control entry for Everyone.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      New-Item -ItemType Directory -Path 'C:\Windows\Temp\T1222.001_acl' -Force | Out-Null
+      $acl = Get-Acl -Path 'C:\Windows\Temp\T1222.001_acl'
+      $everyone = New-Object System.Security.Principal.SecurityIdentifier('S-1-1-0')
+      $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($everyone, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
+      $acl.AddAccessRule($rule)
+      Set-Acl -Path 'C:\Windows\Temp\T1222.001_acl' -AclObject $acl
+    cleanup_command: |
+      Remove-Item -Path 'C:\Windows\Temp\T1222.001_acl' -Recurse -Force -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: true

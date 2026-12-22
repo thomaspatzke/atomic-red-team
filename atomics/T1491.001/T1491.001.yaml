@@ -232,3 +232,40 @@ atomic_tests:
         Write-Warning "Cleanup failed with error: $_"
       }
 
+- name: Change the Desktop Wallpaper Registry Value using Reg.exe
+  description: |
+    Sets the Wallpaper value of the current user with reg.exe, as ransomware does to show its note on the desktop.
+    The Desktop key is exported to %TEMP%\T1491.001_desktop_backup.reg first and imported again by the cleanup command.
+    The visible wallpaper only changes after the next logon or a refresh of the user parameters.
+    Upon successful execution, reg.exe reports "The operation completed successfully."
+  supported_platforms:
+  - windows
+  input_arguments:
+    wallpaper_path:
+      description: Image file to set as wallpaper
+      type: path
+      default: C:\Windows\Web\Wallpaper\Windows\img0.jpg
+  executor:
+    command: |
+      reg export "HKCU\Control Panel\Desktop" "%TEMP%\T1491.001_desktop_backup.reg" /y
+      reg add "HKCU\Control Panel\Desktop" /v Wallpaper /t REG_SZ /d "#{wallpaper_path}" /f
+    cleanup_command: |
+      reg import "%TEMP%\T1491.001_desktop_backup.reg" >nul 2>&1
+      del /f /q "%TEMP%\T1491.001_desktop_backup.reg" >nul 2>&1
+    name: command_prompt
+- name: Set a Ransom Note as Legal Notice Logon Message
+  description: |
+    Sets LegalNoticeCaption and LegalNoticeText to a ransom note style message with reg.exe. Windows shows this text to every user
+    before logon. The cleanup command clears both values again.
+    Upon successful execution, reg.exe reports "The operation completed successfully." twice.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v LegalNoticeCaption /t REG_SZ /d "Your files are encrypted" /f
+      reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v LegalNoticeText /t REG_SZ /d "All your files have been encrypted. This is an Atomic Red Team test (T1491.001)." /f
+    cleanup_command: |
+      reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v LegalNoticeCaption /t REG_SZ /d "" /f >nul 2>&1
+      reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v LegalNoticeText /t REG_SZ /d "" /f >nul 2>&1
+    name: command_prompt
+    elevation_required: true

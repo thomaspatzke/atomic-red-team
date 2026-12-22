@@ -23,3 +23,18 @@ atomic_tests:
     command: |
       reg query HKCU\Software\SimonTatham\PuTTY\Sessions /t REG_SZ /s
     name: command_prompt
+- name: Export Stored WinSCP Sessions from the Registry using Reg.exe
+  description: |
+    Exports the registry key in which WinSCP stores its saved sessions (host names, user names and obfuscated passwords) with
+    reg.exe. The test first creates a dummy session so that the key exists on systems without WinSCP.
+    Upon successful execution, the file %TEMP%\T1552.002_winscp_sessions.reg is created.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      reg add "HKCU\Software\Martin Prikryl\WinSCP 2\Sessions\AtomicRedTeam" /v HostName /t REG_SZ /d 127.0.0.1 /f
+      reg export "HKCU\Software\Martin Prikryl\WinSCP 2\Sessions" "%TEMP%\T1552.002_winscp_sessions.reg" /y
+    cleanup_command: |
+      reg delete "HKCU\Software\Martin Prikryl\WinSCP 2\Sessions\AtomicRedTeam" /f >nul 2>&1
+      del /f /q "%TEMP%\T1552.002_winscp_sessions.reg" >nul 2>&1
+    name: command_prompt

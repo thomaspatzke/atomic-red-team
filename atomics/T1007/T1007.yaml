@@ -110,3 +110,14 @@ atomic_tests:
       echo
       echo "[*] Listing runlevel directories (/etc/rc*.d):"
       ls -ld /etc/rc*.d 2>/dev/null || echo "No /etc/rc*.d directories found"
+- name: Query the Remote Desktop Service with Sc.exe
+  description: |
+    Queries the state of the Remote Desktop service (TermService) with sc.exe. Adversaries check this service before they use or
+    enable RDP, and tools that patch the service for multiple sessions look up its process this way.
+    Upon successful execution, the state of the service TermService is printed.
+  supported_platforms:
+  - windows
+  executor:
+    command: |
+      sc.exe query termservice
+    name: command_prompt
