@@ -429,7 +429,7 @@ atomic_tests:
       Expand-Archive -LiteralPath "PathToAtomicsFolder\..\ExternalPayloads\netscan.zip" -DestinationPath "PathToAtomicsFolder\..\ExternalPayloads\netscan"
   executor:
     command: |-
-      cmd /c '#{netscan_path}' /hide /auto:"$env:temp\T1018NetscanOutput.txt" /range:'#{range_to_scan}'
+      & '#{netscan_path}' /hide /auto:"$env:temp\T1018NetscanOutput.txt" /range:'#{range_to_scan}'
     cleanup_command: |
       remove-item "$env:temp\T1018NetscanOutput.txt" -force -erroraction silentlycontinue
     name: powershell

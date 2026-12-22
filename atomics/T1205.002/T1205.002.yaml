@@ -23,8 +23,8 @@ atomic_tests:
     executor:
       name: powershell
       elevation_required: true
-      command: New-Item -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\Protocol_Catalog9\Catalog Entries\000000000099" -Force; Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\Protocol_Catalog9\Catalog Entries\000000000099" -Name "PackedCatalogItem" -Value ([byte[]](0..31)) -ErrorAction SilentlyContinue; Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\Protocol_Catalog9\Catalog Entries\000000000099" -Name "DisplayName" -Value "Simulated Filter Provider" -ErrorAction SilentlyContinue; Write-Host "[+] Simulated WinSock protocol catalog modification executed."
-      cleanup_command: Remove-Item -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\Protocol_Catalog9\Catalog Entries\000000000099" -Recurse -Force -ErrorAction SilentlyContinue; Write-Host "[+] Cleaned up simulated WinSock catalog entry."
+      command: New-Item -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\Protocol_Catalog9\Catalog_Entries\000000000099" -Force; Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\Protocol_Catalog9\Catalog_Entries\000000000099" -Name "PackedCatalogItem" -Value ([byte[]](0..31)) -ErrorAction SilentlyContinue; Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\Protocol_Catalog9\Catalog_Entries\000000000099" -Name "DisplayName" -Value "Simulated Filter Provider" -ErrorAction SilentlyContinue; Write-Host "[+] Simulated WinSock protocol catalog modification executed."
+      cleanup_command: Remove-Item -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\Protocol_Catalog9\Catalog_Entries\000000000099" -Recurse -Force -ErrorAction SilentlyContinue; Write-Host "[+] Cleaned up simulated WinSock catalog entry."
 
   - name: T1205.002 - Register Custom WinSock Name Space Provider (NSP) Stub
     auto_generated_guid: 4ddd4d04-e0f9-4273-9d6f-59f18f0af5f6
@@ -35,8 +35,8 @@ atomic_tests:
     executor:
       name: powershell
       elevation_required: true
-      command: New-Item -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\NameSpace_Catalog5\Catalog Entries\000000000099" -Force; Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\NameSpace_Catalog5\Catalog Entries\000000000099" -Name "DisplayName" -Value "Simulated NSP Filter" -ErrorAction SilentlyContinue; Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\NameSpace_Catalog5\Catalog Entries\000000000099" -Name "LibraryPath" -Value "C:\Windows\System32\simulated_nsp.dll" -ErrorAction SilentlyContinue; Write-Host "[+] Simulated WinSock NSP catalog injection executed."
-      cleanup_command: Remove-Item -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\NameSpace_Catalog5\Catalog Entries\000000000099" -Recurse -Force -ErrorAction SilentlyContinue; Write-Host "[+] Cleaned up simulated WinSock NSP entry."
+      command: New-Item -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\NameSpace_Catalog5\Catalog_Entries\000000000099" -Force; Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\NameSpace_Catalog5\Catalog_Entries\000000000099" -Name "DisplayName" -Value "Simulated NSP Filter" -ErrorAction SilentlyContinue; Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\NameSpace_Catalog5\Catalog_Entries\000000000099" -Name "LibraryPath" -Value "C:\Windows\System32\simulated_nsp.dll" -ErrorAction SilentlyContinue; Write-Host "[+] Simulated WinSock NSP catalog injection executed."
+      cleanup_command: Remove-Item -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters\NameSpace_Catalog5\Catalog_Entries\000000000099" -Recurse -Force -ErrorAction SilentlyContinue; Write-Host "[+] Cleaned up simulated WinSock NSP entry."
 
   - name: T1205.002 - Simulate Packet Capture Driver Service Registration
     auto_generated_guid: 0284704c-59a0-44f2-b613-c10cc61b6b65

@@ -11,8 +11,8 @@ atomic_tests:
     executor:
       name: powershell
       elevation_required: true
-      command: Set-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings" -Name "NOC_GLOBAL_SETTING_ALLOW_TOAST_WHILE_DND" -Value 0 -ErrorAction SilentlyContinue; Set-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications" -Name "NoToastApplicationNotification" -Value 1 -ErrorAction SilentlyContinue; Write-Host "[+] Simulated UI notification suppression applied."
-      cleanup_command: Remove-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings" -Name "NOC_GLOBAL_SETTING_ALLOW_TOAST_WHILE_DND" -ErrorAction SilentlyContinue; Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications" -Name "NoToastApplicationNotification" -ErrorAction SilentlyContinue; Write-Host "[+] Cleaned up notification suppression settings."
+      command: $p = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications"; if (-not (Test-Path -Path $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -Path $p -Name "NoToastApplicationNotification" -Value 1 -Type DWord; $u = "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings"; if (-not (Test-Path -Path $u)) { New-Item -Path $u -Force | Out-Null }; Set-ItemProperty -Path $u -Name "NOC_GLOBAL_SETTING_ALLOW_TOAST_WHILE_DND" -Value 0 -Type DWord; Write-Host "[+] Notification suppression applied (machine toast policy + per-user DND toast setting)."
+      cleanup_command: Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications" -Name "NoToastApplicationNotification" -ErrorAction SilentlyContinue; Remove-ItemProperty -Path "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings" -Name "NOC_GLOBAL_SETTING_ALLOW_TOAST_WHILE_DND" -ErrorAction SilentlyContinue; Write-Host "[+] Cleaned up notification suppression settings."
 
   - name: T1685.003 - Modify TrayNotify Icon Streams to Simulate Taskbar Icon Spoofing
     auto_generated_guid: 1d103cba-6f51-4246-b984-3e6c90ecef70
@@ -35,8 +35,8 @@ atomic_tests:
     executor:
       name: powershell
       elevation_required: true
-      command: $path = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WSC"; if (-not (Test-Path -Path $path)) { New-Item -Path $path -Force | Out-Null }; Set-ItemProperty -Path $path -Name "DisableNotifications" -Value 1 -ErrorAction SilentlyContinue; Write-Host "[+] Simulated Security Center notification disablement executed."
-      cleanup_command: Remove-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WSC" -Name "DisableNotifications" -ErrorAction SilentlyContinue; Write-Host "[+] Cleaned up Security Center notification settings."
+      command: $path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications"; if (-not (Test-Path -Path $path)) { New-Item -Path $path -Force | Out-Null }; Set-ItemProperty -Path $path -Name "DisableNotifications" -Value 1 -Type DWord; Write-Host "[+] Windows Security (WDSC) notifications disabled via policy."
+      cleanup_command: Remove-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications" -Name "DisableNotifications" -ErrorAction SilentlyContinue; Write-Host "[+] Cleaned up Security Center notification settings."
 
   - name: T1685.003 - Modify Explorer Taskbar Tray Notification Policy Flags
     auto_generated_guid: 6b21a71a-4153-4354-8876-4da24ce3d6f1
@@ -71,8 +71,8 @@ atomic_tests:
     executor:
       name: powershell
       elevation_required: true
-      command: $path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\UX Configuration"; if (-not (Test-Path -Path $path)) { New-Item -Path $path -Force | Out-Null }; Set-ItemProperty -Path $path -Name "Notification_Level" -Value 2 -ErrorAction SilentlyContinue; Write-Host "[+] Simulated Defender UX notification modification applied."
-      cleanup_command: $path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\UX Configuration"; if (Test-Path -Path $path) { Remove-ItemProperty -Path $path -Name "Notification_Level" -ErrorAction SilentlyContinue; Write-Host "[+] Cleaned up Defender UX notification settings." }
+      command: $path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\UX Configuration"; if (-not (Test-Path -Path $path)) { New-Item -Path $path -Force | Out-Null }; Set-ItemProperty -Path $path -Name "Notification_Suppress" -Value 1 -Type DWord; Write-Host "[+] Microsoft Defender notifications suppressed via UX Configuration policy."
+      cleanup_command: $path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\UX Configuration"; if (Test-Path -Path $path) { Remove-ItemProperty -Path $path -Name "Notification_Suppress" -ErrorAction SilentlyContinue; Write-Host "[+] Cleaned up Defender UX notification settings." }
 
   - name: T1685.003 - Clear PastIconsStream in TrayNotify to Simulate Tray Icon Erasure
     auto_generated_guid: c9c6f10e-fc1b-419d-83e1-311eea1540bd
