@@ -190,4 +190,427 @@ atomic_tests:
       rmdir /s /q "%USERPROFILE%\atomic"
     name: command_prompt
     elevation_required: true
-
+- name: DLL Side-Loading of Common Hijack DLL Names (Atomic dummy module)
+  description: |
+    Copies the harmless Atomic dummy module (built from src/) under a list of DLL/CPL names that are
+    known DLL side-loading targets, into a non-standard folder (C:\Users\Public\T1574.001), and loads each
+    one with the renamed Atomic loader. Nothing is downloaded or persisted; cleanup removes the folder.
+    Upon successful execution one image-load (Sysmon EID 7) event is produced per name under the staged path.
+    References: https://attack.mitre.org/techniques/T1574/001/ ; https://hijacklibs.net/
+  supported_platforms:
+  - windows
+  input_arguments:
+    loader_exe:
+      description: Atomic loader built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicLoader.exe
+    dummy_dll:
+      description: Atomic dummy module built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicDummy.dll
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      The Atomic loader and dummy module must be built from source (uses csc.exe).
+    prereq_command: |
+      if ((Test-Path "#{loader_exe}") -and (Test-Path "#{dummy_dll}")) { exit 0 } else { exit 1 }
+    get_prereq_command: |
+      New-Item -ItemType Directory -Force -Path "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" | Out-Null
+      powershell -ExecutionPolicy Bypass -File "PathToAtomicsFolder\T1574.001\src\T1574.001_build_sideload_binaries.ps1" -OutDir "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" -SrcDir "PathToAtomicsFolder\T1574.001\src"
+  executor:
+    command: |
+      $ErrorActionPreference="Stop"; $d="C:\Users\Public\T1574.001"; New-Item -ItemType Directory -Force -Path $d | Out-Null; Copy-Item "#{loader_exe}" (Join-Path $d "AtomicLoader.exe") -Force; $ldr=Join-Path $d "AtomicLoader.exe"; foreach($n in @("C:\Users\Public\T1574.001\7za.dll","C:\Users\Public\T1574.001\AVKkid.dll","C:\Users\Public\T1574.001\CCleanerDU.dll","C:\Users\Public\T1574.001\CCleanerReactivator.dll","C:\Users\Public\T1574.001\ClassicExplorer32.dll","C:\Users\Public\T1574.001\EACore.dll","C:\Users\Public\T1574.001\JSESPR.dll","C:\Users\Public\T1574.001\MpSvc.dll","C:\Users\Public\T1574.001\ShellChromeAPI.dll","C:\Users\Public\T1574.001\ShellDispatch.dll","C:\Users\Public\T1574.001\SmadHook32c.dll","C:\Users\Public\T1574.001\SolidPDFCreator.dll","C:\Users\Public\T1574.001\aclui.dll","C:\Users\Public\T1574.001\appverifUI.dll","C:\Users\Public\T1574.001\appwiz.cpl","C:\Users\Public\T1574.001\chrome_frame_helper.dll","C:\Users\Public\T1574.001\commfunc.dll","C:\Users\Public\T1574.001\dbgcore.dll","C:\Users\Public\T1574.001\dbghelp.dll","C:\Users\Public\T1574.001\dbgmodel.dll","C:\Users\Public\T1574.001\edputil.dll","C:\Users\Public\T1574.001\goopdate.dll","C:\Users\Public\T1574.001\iviewers.dll","C:\Users\Public\T1574.001\jli.dll","C:\Users\Public\T1574.001\libvlc.dll","C:\Users\Public\T1574.001\log.dll","C:\Users\Public\T1574.001\mfdetours.dll","C:\Users\Public\T1574.001\mscorsvc.dll","C:\Users\Public\T1574.001\outllib.dll","C:\Users\Public\T1574.001\python39.dll","C:\Users\Public\T1574.001\rcdll.dll","C:\Users\Public\T1574.001\roboform.dll","C:\Users\Public\T1574.001\vcruntime140.dll","C:\Users\Public\T1574.001\vivaldi_elf.dll","C:\Users\Public\T1574.001\waveedit.dll","C:\Users\Public\T1574.001\wwlib.dll")){ $t=Join-Path $d $n; Copy-Item "#{dummy_dll}" $t -Force; & $ldr $t | Out-Null }; Write-Host "[+] Loaded dummy module under 36 side-loading names from $d"
+    cleanup_command: |
+      Remove-Item -Recurse -Force "C:\Users\Public\T1574.001" -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: false
+- name: DLL Side-Loading via a Renamed arubanetsvc.exe (Atomic dummy module)
+  description: |
+    A copy of the Atomic loader renamed to arubanetsvc.exe loads a dummy wtsapi32.dll from a non-standard folder. Upon successful execution an image-load event for wtsapi32.dll by arubanetsvc.exe is produced. References: https://attack.mitre.org/techniques/T1574/001/ ; https://hijacklibs.net/
+  supported_platforms:
+  - windows
+  input_arguments:
+    loader_exe:
+      description: Atomic loader built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicLoader.exe
+    dummy_dll:
+      description: Atomic dummy module built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicDummy.dll
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      The Atomic loader and dummy module must be built from source (uses csc.exe).
+    prereq_command: |
+      if ((Test-Path "#{loader_exe}") -and (Test-Path "#{dummy_dll}")) { exit 0 } else { exit 1 }
+    get_prereq_command: |
+      New-Item -ItemType Directory -Force -Path "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" | Out-Null
+      powershell -ExecutionPolicy Bypass -File "PathToAtomicsFolder\T1574.001\src\T1574.001_build_sideload_binaries.ps1" -OutDir "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" -SrcDir "PathToAtomicsFolder\T1574.001\src"
+  executor:
+    command: |
+      $ErrorActionPreference="Stop"; New-Item -ItemType Directory -Force -Path "C:\Users\Public\T1574.001" | Out-Null; Copy-Item "#{loader_exe}" "C:\Users\Public\T1574.001\arubanetsvc.exe" -Force; Copy-Item "#{dummy_dll}" "C:\Users\Public\T1574.001\wtsapi32.dll" -Force; & "C:\Users\Public\T1574.001\arubanetsvc.exe" "C:\Users\Public\T1574.001\wtsapi32.dll" | Out-Null; Write-Host "[+] arubanetsvc.exe loaded C:\Users\Public\T1574.001\wtsapi32.dll"
+    cleanup_command: |
+      Remove-Item -Recurse -Force "C:\Users\Public\T1574.001" -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: false
+- name: DLL Side-Loading via a Renamed fxssvc.exe (Atomic dummy module)
+  description: |
+    A copy of the Atomic loader renamed to fxssvc.exe (the Fax service) loads a dummy ualapi.dll from a non-standard folder. Upon successful execution an image-load event for ualapi.dll by fxssvc.exe is produced. References: https://attack.mitre.org/techniques/T1574/001/ ; https://hijacklibs.net/
+  supported_platforms:
+  - windows
+  input_arguments:
+    loader_exe:
+      description: Atomic loader built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicLoader.exe
+    dummy_dll:
+      description: Atomic dummy module built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicDummy.dll
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      The Atomic loader and dummy module must be built from source (uses csc.exe).
+    prereq_command: |
+      if ((Test-Path "#{loader_exe}") -and (Test-Path "#{dummy_dll}")) { exit 0 } else { exit 1 }
+    get_prereq_command: |
+      New-Item -ItemType Directory -Force -Path "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" | Out-Null
+      powershell -ExecutionPolicy Bypass -File "PathToAtomicsFolder\T1574.001\src\T1574.001_build_sideload_binaries.ps1" -OutDir "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" -SrcDir "PathToAtomicsFolder\T1574.001\src"
+  executor:
+    command: |
+      $ErrorActionPreference="Stop"; New-Item -ItemType Directory -Force -Path "C:\Users\Public\T1574.001" | Out-Null; Copy-Item "#{loader_exe}" "C:\Users\Public\T1574.001\fxssvc.exe" -Force; Copy-Item "#{dummy_dll}" "C:\Users\Public\T1574.001\ualapi.dll" -Force; & "C:\Users\Public\T1574.001\fxssvc.exe" "C:\Users\Public\T1574.001\ualapi.dll" | Out-Null; Write-Host "[+] fxssvc.exe loaded C:\Users\Public\T1574.001\ualapi.dll"
+    cleanup_command: |
+      Remove-Item -Recurse -Force "C:\Users\Public\T1574.001" -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: false
+- name: DLL Side-Loading via a Renamed KeyScrambler.exe (Atomic dummy module)
+  description: |
+    A copy of the Atomic loader renamed to KeyScrambler.exe loads a dummy KeyScramblerIE.dll from a non-standard folder. Upon successful execution an image-load event for KeyScramblerIE.dll by KeyScrambler.exe is produced. References: https://attack.mitre.org/techniques/T1574/001/ ; https://hijacklibs.net/
+  supported_platforms:
+  - windows
+  input_arguments:
+    loader_exe:
+      description: Atomic loader built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicLoader.exe
+    dummy_dll:
+      description: Atomic dummy module built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicDummy.dll
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      The Atomic loader and dummy module must be built from source (uses csc.exe).
+    prereq_command: |
+      if ((Test-Path "#{loader_exe}") -and (Test-Path "#{dummy_dll}")) { exit 0 } else { exit 1 }
+    get_prereq_command: |
+      New-Item -ItemType Directory -Force -Path "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" | Out-Null
+      powershell -ExecutionPolicy Bypass -File "PathToAtomicsFolder\T1574.001\src\T1574.001_build_sideload_binaries.ps1" -OutDir "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" -SrcDir "PathToAtomicsFolder\T1574.001\src"
+  executor:
+    command: |
+      $ErrorActionPreference="Stop"; New-Item -ItemType Directory -Force -Path "C:\Users\Public\T1574.001" | Out-Null; Copy-Item "#{loader_exe}" "C:\Users\Public\T1574.001\KeyScrambler.exe" -Force; Copy-Item "#{dummy_dll}" "C:\Users\Public\T1574.001\KeyScramblerIE.dll" -Force; & "C:\Users\Public\T1574.001\KeyScrambler.exe" "C:\Users\Public\T1574.001\KeyScramblerIE.dll" | Out-Null; Write-Host "[+] KeyScrambler.exe loaded C:\Users\Public\T1574.001\KeyScramblerIE.dll"
+    cleanup_command: |
+      Remove-Item -Recurse -Force "C:\Users\Public\T1574.001" -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: false
+- name: DLL Side-Loading via a Renamed VMwareXferlogs.exe (Atomic dummy module)
+  description: |
+    A copy of the Atomic loader renamed to VMwareXferlogs.exe loads a dummy glib-2.0.dll from a non-standard folder. Upon successful execution an image-load event for glib-2.0.dll by VMwareXferlogs.exe is produced. References: https://attack.mitre.org/techniques/T1574/001/ ; https://hijacklibs.net/
+  supported_platforms:
+  - windows
+  input_arguments:
+    loader_exe:
+      description: Atomic loader built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicLoader.exe
+    dummy_dll:
+      description: Atomic dummy module built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicDummy.dll
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      The Atomic loader and dummy module must be built from source (uses csc.exe).
+    prereq_command: |
+      if ((Test-Path "#{loader_exe}") -and (Test-Path "#{dummy_dll}")) { exit 0 } else { exit 1 }
+    get_prereq_command: |
+      New-Item -ItemType Directory -Force -Path "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" | Out-Null
+      powershell -ExecutionPolicy Bypass -File "PathToAtomicsFolder\T1574.001\src\T1574.001_build_sideload_binaries.ps1" -OutDir "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" -SrcDir "PathToAtomicsFolder\T1574.001\src"
+  executor:
+    command: |
+      $ErrorActionPreference="Stop"; New-Item -ItemType Directory -Force -Path "C:\Users\Public\T1574.001" | Out-Null; Copy-Item "#{loader_exe}" "C:\Users\Public\T1574.001\VMwareXferlogs.exe" -Force; Copy-Item "#{dummy_dll}" "C:\Users\Public\T1574.001\glib-2.0.dll" -Force; & "C:\Users\Public\T1574.001\VMwareXferlogs.exe" "C:\Users\Public\T1574.001\glib-2.0.dll" | Out-Null; Write-Host "[+] VMwareXferlogs.exe loaded C:\Users\Public\T1574.001\glib-2.0.dll"
+    cleanup_command: |
+      Remove-Item -Recurse -Force "C:\Users\Public\T1574.001" -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: false
+- name: DLL Side-Loading via a Renamed MpCmdRun.exe (Atomic dummy module)
+  description: |
+    A copy of the Atomic loader renamed to MpCmdRun.exe loads a dummy mpclient.dll from a non-standard folder. Upon successful execution an image-load event for mpclient.dll by MpCmdRun.exe is produced. References: https://attack.mitre.org/techniques/T1574/001/ ; https://hijacklibs.net/
+  supported_platforms:
+  - windows
+  input_arguments:
+    loader_exe:
+      description: Atomic loader built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicLoader.exe
+    dummy_dll:
+      description: Atomic dummy module built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicDummy.dll
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      The Atomic loader and dummy module must be built from source (uses csc.exe).
+    prereq_command: |
+      if ((Test-Path "#{loader_exe}") -and (Test-Path "#{dummy_dll}")) { exit 0 } else { exit 1 }
+    get_prereq_command: |
+      New-Item -ItemType Directory -Force -Path "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" | Out-Null
+      powershell -ExecutionPolicy Bypass -File "PathToAtomicsFolder\T1574.001\src\T1574.001_build_sideload_binaries.ps1" -OutDir "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" -SrcDir "PathToAtomicsFolder\T1574.001\src"
+  executor:
+    command: |
+      $ErrorActionPreference="Stop"; New-Item -ItemType Directory -Force -Path "C:\Users\Public\T1574.001" | Out-Null; Copy-Item "#{loader_exe}" "C:\Users\Public\T1574.001\MpCmdRun.exe" -Force; Copy-Item "#{dummy_dll}" "C:\Users\Public\T1574.001\mpclient.dll" -Force; & "C:\Users\Public\T1574.001\MpCmdRun.exe" "C:\Users\Public\T1574.001\mpclient.dll" | Out-Null; Write-Host "[+] MpCmdRun.exe loaded C:\Users\Public\T1574.001\mpclient.dll"
+    cleanup_command: |
+      Remove-Item -Recurse -Force "C:\Users\Public\T1574.001" -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: false
+- name: DLL Side-Loading via a Renamed SystemResetPlatform.exe (Atomic dummy module)
+  description: |
+    A copy of the Atomic loader renamed to SystemResetPlatform.exe loads a dummy RjvPlatform.dll from a non-standard folder (not the in-box System32\SystemResetPlatform path). Upon successful execution an image-load event for RjvPlatform.dll by SystemResetPlatform.exe is produced. References: https://attack.mitre.org/techniques/T1574/001/ ; https://hijacklibs.net/
+  supported_platforms:
+  - windows
+  input_arguments:
+    loader_exe:
+      description: Atomic loader built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicLoader.exe
+    dummy_dll:
+      description: Atomic dummy module built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicDummy.dll
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      The Atomic loader and dummy module must be built from source (uses csc.exe).
+    prereq_command: |
+      if ((Test-Path "#{loader_exe}") -and (Test-Path "#{dummy_dll}")) { exit 0 } else { exit 1 }
+    get_prereq_command: |
+      New-Item -ItemType Directory -Force -Path "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" | Out-Null
+      powershell -ExecutionPolicy Bypass -File "PathToAtomicsFolder\T1574.001\src\T1574.001_build_sideload_binaries.ps1" -OutDir "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" -SrcDir "PathToAtomicsFolder\T1574.001\src"
+  executor:
+    command: |
+      $ErrorActionPreference="Stop"; New-Item -ItemType Directory -Force -Path "C:\Users\Public\T1574.001" | Out-Null; Copy-Item "#{loader_exe}" "C:\Users\Public\T1574.001\SystemResetPlatform.exe" -Force; Copy-Item "#{dummy_dll}" "C:\Users\Public\T1574.001\RjvPlatform.dll" -Force; & "C:\Users\Public\T1574.001\SystemResetPlatform.exe" "C:\Users\Public\T1574.001\RjvPlatform.dll" | Out-Null; Write-Host "[+] SystemResetPlatform.exe loaded C:\Users\Public\T1574.001\RjvPlatform.dll"
+    cleanup_command: |
+      Remove-Item -Recurse -Force "C:\Users\Public\T1574.001" -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: false
+- name: Unsigned DLL Loaded by a Renamed Debugger in a Suspicious Location (Atomic dummy module)
+  description: |
+    A copy of the Atomic loader renamed to x64dbg.exe (a debugger) loads an unsigned dummy DLL from a user-writable folder. Upon successful execution an image-load event for an unsigned .dll by the debugger in a suspicious path is produced. References: https://attack.mitre.org/techniques/T1574/001/ ; https://hijacklibs.net/
+  supported_platforms:
+  - windows
+  input_arguments:
+    loader_exe:
+      description: Atomic loader built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicLoader.exe
+    dummy_dll:
+      description: Atomic dummy module built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicDummy.dll
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      The Atomic loader and dummy module must be built from source (uses csc.exe).
+    prereq_command: |
+      if ((Test-Path "#{loader_exe}") -and (Test-Path "#{dummy_dll}")) { exit 0 } else { exit 1 }
+    get_prereq_command: |
+      New-Item -ItemType Directory -Force -Path "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" | Out-Null
+      powershell -ExecutionPolicy Bypass -File "PathToAtomicsFolder\T1574.001\src\T1574.001_build_sideload_binaries.ps1" -OutDir "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" -SrcDir "PathToAtomicsFolder\T1574.001\src"
+  executor:
+    command: |
+      $ErrorActionPreference="Stop"; New-Item -ItemType Directory -Force -Path "C:\Users\Public\T1574.001" | Out-Null; Copy-Item "#{loader_exe}" "C:\Users\Public\T1574.001\x64dbg.exe" -Force; Copy-Item "#{dummy_dll}" "C:\Users\Public\T1574.001\atomic_payload.dll" -Force; & "C:\Users\Public\T1574.001\x64dbg.exe" "C:\Users\Public\T1574.001\atomic_payload.dll" | Out-Null; Write-Host "[+] x64dbg.exe loaded C:\Users\Public\T1574.001\atomic_payload.dll"
+    cleanup_command: |
+      Remove-Item -Recurse -Force "C:\Users\Public\T1574.001" -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: false
+- name: Unsigned Thor Scanner Look-Alike Execution (Atomic loader)
+  description: |
+    A copy of the Atomic loader renamed to thor.exe runs unsigned, matching the unsigned-THOR-scanner image-load signature (Image and ImageLoaded both end in thor.exe and are not Nextron-signed) without the real tool. Upon successful execution an unsigned thor.exe process self-image-load event is produced. References: https://attack.mitre.org/techniques/T1574/001/ ; https://hijacklibs.net/
+  supported_platforms:
+  - windows
+  input_arguments:
+    loader_exe:
+      description: Atomic loader built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicLoader.exe
+    dummy_dll:
+      description: Atomic dummy module built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicDummy.dll
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      The Atomic loader and dummy module must be built from source (uses csc.exe).
+    prereq_command: |
+      if ((Test-Path "#{loader_exe}") -and (Test-Path "#{dummy_dll}")) { exit 0 } else { exit 1 }
+    get_prereq_command: |
+      New-Item -ItemType Directory -Force -Path "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" | Out-Null
+      powershell -ExecutionPolicy Bypass -File "PathToAtomicsFolder\T1574.001\src\T1574.001_build_sideload_binaries.ps1" -OutDir "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" -SrcDir "PathToAtomicsFolder\T1574.001\src"
+  executor:
+    command: |
+      $ErrorActionPreference="Stop"; New-Item -ItemType Directory -Force -Path "C:\Users\Public\T1574.001" | Out-Null; Copy-Item "#{loader_exe}" "C:\Users\Public\T1574.001\thor.exe" -Force; & "C:\Users\Public\T1574.001\thor.exe" "#{dummy_dll}" | Out-Null; Write-Host "[+] Ran unsigned thor.exe look-alike"
+    cleanup_command: |
+      Remove-Item -Recurse -Force "C:\Users\Public\T1574.001" -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: false
+- name: DLL Side-Loading of vmGuestLib.dll via a WmiApSrv.exe Look-Alike (Atomic dummy module)
+  description: |
+    A copy of the Atomic loader placed at a staged path ending in \Windows\System32\wbem\WmiApSrv.exe loads a dummy vmGuestLib.dll from a staged VMware Tools path. Upon successful execution the matching image-load event is produced. References: https://attack.mitre.org/techniques/T1574/001/ ; https://hijacklibs.net/
+  supported_platforms:
+  - windows
+  input_arguments:
+    loader_exe:
+      description: Atomic loader built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicLoader.exe
+    dummy_dll:
+      description: Atomic dummy module built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicDummy.dll
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      The Atomic loader and dummy module must be built from source (uses csc.exe).
+    prereq_command: |
+      if ((Test-Path "#{loader_exe}") -and (Test-Path "#{dummy_dll}")) { exit 0 } else { exit 1 }
+    get_prereq_command: |
+      New-Item -ItemType Directory -Force -Path "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" | Out-Null
+      powershell -ExecutionPolicy Bypass -File "PathToAtomicsFolder\T1574.001\src\T1574.001_build_sideload_binaries.ps1" -OutDir "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" -SrcDir "PathToAtomicsFolder\T1574.001\src"
+  executor:
+    command: |
+      $ErrorActionPreference="Stop"; New-Item -ItemType Directory -Force -Path "" | Out-Null; New-Item -ItemType Directory -Force -Path "" | Out-Null; Copy-Item "#{loader_exe}" "C:\Users\Public\T1574.001\Windows\System32\wbem\WmiApSrv.exe" -Force; Copy-Item "#{dummy_dll}" "C:\Users\Public\T1574.001\VMware\VMware Tools\vmStatsProvider\win32\vmGuestLib.dll" -Force; & "C:\Users\Public\T1574.001\Windows\System32\wbem\WmiApSrv.exe" "C:\Users\Public\T1574.001\VMware\VMware Tools\vmStatsProvider\win32\vmGuestLib.dll" | Out-Null; Write-Host "[+] WmiApSrv look-alike loaded vmGuestLib.dll"
+    cleanup_command: |
+      Remove-Item -Recurse -Force "C:\Users\Public\T1574.001" -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: false
+- name: VMMap Look-Alike Loading an Unsigned dbghelp.dll (Atomic dummy module)
+  description: |
+    A copy of the Atomic loader renamed to vmmap.exe loads an unsigned dummy dbghelp.dll from C:\Debuggers. Upon successful execution the matching unsigned image-load event is produced. References: https://attack.mitre.org/techniques/T1574/001/ ; https://hijacklibs.net/
+  supported_platforms:
+  - windows
+  input_arguments:
+    loader_exe:
+      description: Atomic loader built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicLoader.exe
+    dummy_dll:
+      description: Atomic dummy module built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicDummy.dll
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      The Atomic loader and dummy module must be built from source (uses csc.exe).
+    prereq_command: |
+      if ((Test-Path "#{loader_exe}") -and (Test-Path "#{dummy_dll}")) { exit 0 } else { exit 1 }
+    get_prereq_command: |
+      New-Item -ItemType Directory -Force -Path "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" | Out-Null
+      powershell -ExecutionPolicy Bypass -File "PathToAtomicsFolder\T1574.001\src\T1574.001_build_sideload_binaries.ps1" -OutDir "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" -SrcDir "PathToAtomicsFolder\T1574.001\src"
+  executor:
+    command: |
+      $ErrorActionPreference="Stop"; New-Item -ItemType Directory -Force -Path "C:\Debuggers" | Out-Null; New-Item -ItemType Directory -Force -Path "C:\Users\Public\T1574.001" | Out-Null; Copy-Item "#{loader_exe}" "C:\Users\Public\T1574.001\vmmap.exe" -Force; Copy-Item "#{dummy_dll}" "C:\Debuggers\dbghelp.dll" -Force; & "C:\Users\Public\T1574.001\vmmap.exe" "C:\Debuggers\dbghelp.dll" | Out-Null; Write-Host "[+] vmmap look-alike loaded unsigned dbghelp.dll"
+    cleanup_command: |
+      Remove-Item -Recurse -Force "C:\Debuggers","C:\Users\Public\T1574.001\vmmap.exe" -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: true
+- name: VMMap Look-Alike Loading the Real Signed dbghelp.dll (Atomic dummy module)
+  description: |
+    A copy of the Atomic loader renamed to vmmap.exe loads the REAL Microsoft-signed dbghelp.dll (copied from System32) from C:\Debuggers. The signed-DLL path is used because this rule requires a valid signature. Upon successful execution the matching signed image-load event is produced. References: https://attack.mitre.org/techniques/T1574/001/ ; https://hijacklibs.net/
+  supported_platforms:
+  - windows
+  input_arguments:
+    loader_exe:
+      description: Atomic loader built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicLoader.exe
+    dummy_dll:
+      description: Atomic dummy module built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicDummy.dll
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      The Atomic loader and dummy module must be built from source (uses csc.exe).
+    prereq_command: |
+      if ((Test-Path "#{loader_exe}") -and (Test-Path "#{dummy_dll}")) { exit 0 } else { exit 1 }
+    get_prereq_command: |
+      New-Item -ItemType Directory -Force -Path "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" | Out-Null
+      powershell -ExecutionPolicy Bypass -File "PathToAtomicsFolder\T1574.001\src\T1574.001_build_sideload_binaries.ps1" -OutDir "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" -SrcDir "PathToAtomicsFolder\T1574.001\src"
+  executor:
+    command: |
+      $ErrorActionPreference="Stop"; New-Item -ItemType Directory -Force -Path "C:\Debuggers" | Out-Null; New-Item -ItemType Directory -Force -Path "C:\Users\Public\T1574.001" | Out-Null; Copy-Item "#{loader_exe}" "C:\Users\Public\T1574.001\vmmap.exe" -Force; Copy-Item "$env:WINDIR\System32\dbghelp.dll" "C:\Debuggers\dbghelp.dll" -Force; & "C:\Users\Public\T1574.001\vmmap.exe" "C:\Debuggers\dbghelp.dll" | Out-Null; Write-Host "[+] vmmap look-alike loaded the real signed dbghelp.dll"
+    cleanup_command: |
+      Remove-Item -Recurse -Force "C:\Debuggers","C:\Users\Public\T1574.001\vmmap.exe" -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: true
+- name: Unsigned Module Loaded by a ClickOnce-Path Look-Alike (Atomic dummy module)
+  description: |
+    A copy of the Atomic loader placed under a staged path containing \AppData\Local\Apps\2.0\ (the ClickOnce deployment location) loads an unsigned dummy module. Upon successful execution the matching image-load event is produced. References: https://attack.mitre.org/techniques/T1574/001/ ; https://hijacklibs.net/
+  supported_platforms:
+  - windows
+  input_arguments:
+    loader_exe:
+      description: Atomic loader built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicLoader.exe
+    dummy_dll:
+      description: Atomic dummy module built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicDummy.dll
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      The Atomic loader and dummy module must be built from source (uses csc.exe).
+    prereq_command: |
+      if ((Test-Path "#{loader_exe}") -and (Test-Path "#{dummy_dll}")) { exit 0 } else { exit 1 }
+    get_prereq_command: |
+      New-Item -ItemType Directory -Force -Path "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" | Out-Null
+      powershell -ExecutionPolicy Bypass -File "PathToAtomicsFolder\T1574.001\src\T1574.001_build_sideload_binaries.ps1" -OutDir "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" -SrcDir "PathToAtomicsFolder\T1574.001\src"
+  executor:
+    command: |
+      $ErrorActionPreference="Stop"; New-Item -ItemType Directory -Force -Path "" | Out-Null; Copy-Item "#{loader_exe}" "C:\Users\Public\T1574.001\AppData\Local\Apps\2.0\AtomicLoader.exe" -Force; Copy-Item "#{dummy_dll}" "\atomic_payload.dll" -Force; & "C:\Users\Public\T1574.001\AppData\Local\Apps\2.0\AtomicLoader.exe" "\atomic_payload.dll" | Out-Null; Write-Host "[+] ClickOnce-path loader loaded unsigned module"
+    cleanup_command: |
+      Remove-Item -Recurse -Force "C:\Users\Public\T1574.001" -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: false
+- name: Abnormal Load of MicrosoftAccountTokenProvider.dll (Atomic loader)
+  description: |
+    The Atomic loader (not one of the legitimate browser/OneDrive/VS processes) loads the real, Microsoft-signed C:\Windows\System32\MicrosoftAccountTokenProvider.dll. No dummy DLL is used and nothing is written to System32; the detection is the abnormal loader of that DLL. Upon successful execution the matching image-load event is produced. References: https://attack.mitre.org/techniques/T1574/001/ ; https://hijacklibs.net/
+  supported_platforms:
+  - windows
+  input_arguments:
+    loader_exe:
+      description: Atomic loader built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicLoader.exe
+    dummy_dll:
+      description: Atomic dummy module built from src
+      type: path
+      default: PathToAtomicsFolder\..\ExternalPayloads\T1574.001\AtomicDummy.dll
+  dependency_executor_name: powershell
+  dependencies:
+  - description: |
+      The Atomic loader and dummy module must be built from source (uses csc.exe).
+    prereq_command: |
+      if ((Test-Path "#{loader_exe}") -and (Test-Path "#{dummy_dll}")) { exit 0 } else { exit 1 }
+    get_prereq_command: |
+      New-Item -ItemType Directory -Force -Path "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" | Out-Null
+      powershell -ExecutionPolicy Bypass -File "PathToAtomicsFolder\T1574.001\src\T1574.001_build_sideload_binaries.ps1" -OutDir "PathToAtomicsFolder\..\ExternalPayloads\T1574.001" -SrcDir "PathToAtomicsFolder\T1574.001\src"
+  executor:
+    command: |
+      $ErrorActionPreference="Stop"; New-Item -ItemType Directory -Force -Path "C:\Users\Public\T1574.001" | Out-Null; Copy-Item "#{loader_exe}" "C:\Users\Public\T1574.001\AtomicLoader.exe" -Force; & "C:\Users\Public\T1574.001\AtomicLoader.exe" "C:\Windows\System32\MicrosoftAccountTokenProvider.dll" | Out-Null; Write-Host "[+] Loaded the real MicrosoftAccountTokenProvider.dll from a non-browser process"
+    cleanup_command: |
+      Remove-Item -Recurse -Force "C:\Users\Public\T1574.001" -ErrorAction SilentlyContinue
+    name: powershell
+    elevation_required: false
